@@ -532,7 +532,7 @@ function liveFor(name,ai){
   const hrs=dayHours(o,now.date).filter(x=>x.h>=now.h),pk=hrs.reduce((p,x)=>(x.mm||0)>(p.mm||0)?x:p,hrs[0]||{});
   switch(name){
     case'Windy':return`Сегодня: ECMWF ${r1(M('ecmwf_ifs025'))} мм, GFS ${r1(M('gfs_seamless'))} мм, ICON ${r1(M('icon_seamless'))} мм. В Windy их можно переключать и сравнивать на карте.`;
-    case'Meteoblue':return`Модели сегодня расходятся от ${r1(s0.min)} до ${r1(s0.max)} мм. ${s0.agree}.`;
+    case'Meteoblue':return`Сегодня модели дают от ${r1(s0.min)} до ${r1(s0.max)} мм. ${s0.agree}. В Meteoblue их можно сравнить на одном графике.`;
     case'BMKG':return'Их прогноз не встраивается в другие сайты, поэтому смотри по кнопке. Самое ценное у BMKG — предупреждения о сильных ливнях.';
     case'RainViewer':return nmm>=0.5?`В ближайшие 3 часа модели дают около ${r1(nmm)} мм. Радар покажет, где туча сейчас.`:'В ближайшие 3 часа по моделям почти сухо. Радар покажет, если туча всё-таки идёт.';
     case'Ventusky':return pk&&pk.mm>=0.2?`Сильнее всего дальше сегодня польёт около ${pk.h}:00. На Ventusky видно, как дождь движется по острову.`:'До конца дня без заметного дождя по среднему прогнозу.';
