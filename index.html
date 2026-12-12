@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Погода на Бали — сводка всех прогнозов</title>
-<meta name="description" content="Погода на Бали по районам: средний прогноз девяти мировых моделей, карта, радар дождя, вершины вулканов на рассвете и быстрые ссылки на Windy, Meteoblue, BMKG и другие сервисы.">
+<meta name="description" content="Погода на Бали по районам: средний прогноз восьми мировых моделей, карта, радар дождя, вершины вулканов на рассвете и быстрые ссылки на Windy, Meteoblue, BMKG и другие сервисы.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -39,7 +39,7 @@ header p{margin:6px 0 0;opacity:.85;font-size:15px}
     <div class="top">
       <div>
         <h1>Погода на Бали</h1>
-        <p>Средний прогноз девяти мировых моделей по районам острова, а также карта, радар и вулканы</p>
+        <p>Средний прогноз восьми мировых моделей по районам острова, а также карта, радар и вулканы</p>
       </div>
       <div class="upd" id="upd">Загружаю прогнозы…</div>
     </div>
@@ -193,7 +193,7 @@ footer{padding:26px 0 40px;font-size:13px;color:var(--mute);border-top:1px solid
 </style>
 <footer>
   <div class="w">
-    Данные моделей: Open-Meteo (ECMWF, GFS, ICON, JMA, Météo-France, UK Met Office, BOM, CMA, GEM). Радар: RainViewer. Карта: © OpenStreetMap, © CARTO. Прогноз ориентировочный: перед походом на вулкан проверяй официальные предупреждения BMKG и статус MAGMA Indonesia.
+    Данные моделей: Open-Meteo (ECMWF, GFS, ICON, JMA, Météo-France, UK Met Office, CMA, GEM). Радар: RainViewer. Карта: © OpenStreetMap. Прогноз ориентировочный: перед походом на вулкан проверяй официальные предупреждения BMKG и статус MAGMA Indonesia.
   </div>
 </footer>
 
@@ -207,7 +207,7 @@ const AREAS=[
  ['Бедугул',-8.2800,115.1667,'51.02'],['Ловина',-8.1590,115.0270,'51.08'],['Нуса-Пенида',-8.7275,115.5444,'51.05']
 ].map(([n,lat,lon,k])=>({n,lat,lon,k}));
 const VOLC=[{n:'Батур',lat:-8.2420,lon:115.3750,h:1717,k:'51.06'},{n:'Агунг',lat:-8.3430,lon:115.5080,h:3031,k:'51.07'},{n:'Батукару',lat:-8.3330,lon:115.0880,h:2276,k:'51.02'}];
-const MODELS=[['ecmwf_ifs025','ECMWF','Европа · Windy, Yr, Meteoblue'],['gfs_seamless','GFS','США · Windy и многие приложения'],['icon_seamless','ICON','Германия · Windy'],['jma_seamless','JMA','Япония'],['meteofrance_seamless','Météo-France','Франция'],['ukmo_seamless','UK Met Office','Великобритания'],['bom_access_global','BOM','Австралия'],['cma_grapes_global','CMA','Китай'],['gem_seamless','GEM','Канада']];
+const MODELS=[['ecmwf_ifs025','ECMWF','Европа · Windy, Yr, Meteoblue'],['gfs_seamless','GFS','США · Windy и многие приложения'],['icon_seamless','ICON','Германия · Windy'],['jma_seamless','JMA','Япония'],['meteofrance_seamless','Météo-France','Франция'],['ukmo_seamless','UK Met Office','Великобритания'],['cma_grapes_global','CMA','Китай'],['gem_seamless','GEM','Канада']];
 const MS=MODELS.map(m=>m[0]).join(',');
 const DOW=['вс','пн','вт','ср','чт','пт','сб'], MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const $=id=>document.getElementById(id);
@@ -297,7 +297,7 @@ function renderVol(){
 let map,marks=[],radarLayer=null;
 function initMap(){
   if(!window.L)return;map=L.map('map',{scrollWheelZoom:false}).setView([-8.42,115.2],9);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap, © CARTO',subdomains:'abcd',maxZoom:16}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:17}).addTo(map);
   AREAS.forEach((a,i)=>{const m=L.circleMarker([a.lat,a.lon],{radius:10,weight:2,color:'#fff',fillColor:'#9fb0b6',fillOpacity:1}).addTo(map);m.on('click',()=>{m.setPopupContent(popup(i)).openPopup()});m.bindPopup('');marks.push(m)});
   VOLC.forEach(v=>{L.circleMarker([v.lat,v.lon],{radius:9,weight:3,color:'#c2410c',fillColor:'#fff',fillOpacity:1}).addTo(map).bindPopup(`<b>${v.n}</b>, ${v.h} м<br>Прогноз вершины на рассвете — в разделе ниже.`)});
 }
