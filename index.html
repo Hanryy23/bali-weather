@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Погода на Бали — сводка всех прогнозов</title>
+<meta name="description" content="Погода на Бали по районам: средний прогноз девяти мировых моделей, карта, радар дождя, вершины вулканов на рассвете и быстрые ссылки на Windy, Meteoblue, BMKG и другие сервисы.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1519);--ink:light-dark(#0f1d24,#e8f1f3);--mute:light-dark(#5b6b72,#93a6ad);--line:light-dark(#e3e9eb,#1e2e34);--soft:light-dark(#f2f6f7,#12222a);--sea:#0a6c74;--sea2:light-dark(#d9eff0,#0f3a40);--sun:#ffb703;--rain:light-dark(#1f6fd1,#5aa2ff);--dry:light-dark(#2f9e6a,#4cc38a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.w{max-width:1180px;margin:0 auto;padding:0 16px}
+h2{font-size:26px;line-height:1.1;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+section{padding:34px 0;border-top:1px solid var(--line)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sea);color:#fff;padding:22px 0 0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+.upd{font-size:13px;opacity:.8}
+.areas{display:flex;gap:8px;overflow-x:auto;padding:18px 0 16px;scrollbar-width:none}
+.areas button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:600;font-size:15px}
+.areas button[aria-pressed=true]{background:#fff;color:var(--sea);border-color:#fff}
+</style>
+<header>
+  <div class="w">
+    <div class="top">
+      <div>
+        <h1>Погода на Бали</h1>
+        <p>Средний прогноз девяти мировых моделей по районам острова, а также карта, радар и вулканы</p>
+      </div>
+      <div class="upd" id="upd">Загружаю прогнозы…</div>
+    </div>
+    <div class="areas" id="areas" role="group" aria-label="Район"></div>
+  </div>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;padding:26px 0 30px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.now{background:var(--sea2);border-radius:20px;padding:22px;display:grid;gap:14px}
+.now .row{display:flex;align-items:center;gap:16px}
+.now svg{width:76px;height:76px;flex:none}
+.now .t{font-size:58px;font-weight:800;line-height:1}
+.now .t small{font-size:24px;color:var(--mute);font-weight:600}
+.now .say{font-size:24px;font-weight:700;line-height:1.15}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.facts div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.facts b{display:block;font-size:20px}
+.facts span{font-size:13px;color:var(--mute)}
+.agree{font-size:14px;color:var(--mute)}
+.hours h3,.week h3{margin:0 0 10px;font-size:17px}
+.bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;align-items:end;height:120px;border-bottom:1px solid var(--line)}
+.bars i{display:block;background:var(--rain);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.bars i.past{opacity:.25}
+.hl{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));font-size:12px;color:var(--mute);margin-top:4px}
+.note{font-size:14px;margin-top:10px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<main class="w">
+  <div class="hero">
+    <div class="now" id="now"><div class="say">Загружаю прогнозы…</div></div>
+    <div class="hours">
+      <h3>Дождь по часам, в среднем по моделям</h3>
+      <div class="tabs" role="group" aria-label="День"><button id="hd0" aria-pressed="true">Сегодня</button><button id="hd1" aria-pressed="false">Завтра</button></div>
+      <div class="bars" id="bars" aria-label="Осадки по часам"></div>
+      <div class="hl"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+      <div class="note" id="dry"></div>
+    </div>
+  </div>
+</main>
+
+<style>
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media(max-width:700px){.days{grid-template-columns:minmax(0,1fr)}}
+.day{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:6px;align-content:start}
+@media(max-width:700px){.day{grid-template-columns:5.5em 44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px}}
+.day .d{font-weight:700}
+.day .d small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.day svg{width:44px;height:44px}
+.day .tt{font-weight:700}
+.day .tt span{color:var(--mute);font-weight:500}
+.ch{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.ch i{display:block;height:100%;background:var(--rain)}
+.day .mm{font-size:13px;color:var(--mute)}
+.day .lb{font-size:14px;font-weight:600}
+</style>
+<section>
+  <div class="w week">
+    <h2 id="wkTitle">Неделя</h2>
+    <p class="sub">Шанс дождя — это доля моделей, которые дают за день больше 1 мм. В скобках разброс между моделями.</p>
+    <div class="days" id="days"></div>
+  </div>
+</section>
+
+<style>
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+td.c{font-weight:600}
+td.m small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+tr.avg td{font-weight:800;border-top:2px solid var(--ink)}
+</style>
+<section>
+  <div class="w">
+    <h2>Что говорит каждая модель</h2>
+    <p class="sub">Осадки за день, мм. Чем насыщеннее цвет, тем сильнее дождь. Приложения не делают прогноз сами, они показывают эти модели: Windy — ECMWF, GFS и ICON, Yr — ECMWF, Meteoblue смешивает много моделей.</p>
+    <div class="scroll"><table id="models"></table></div>
+  </div>
+</section>
+
+<style>
+#map{height:min(70vh,560px);border-radius:18px;border:1px solid var(--line);z-index:0}
+.mapbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.mapbar label{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+.mapbar input{width:20px;height:20px}
+.leg{display:flex;gap:12px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.leaflet-popup-content{font:14px/1.4 Onest,system-ui,sans-serif}
+.leaflet-popup-content b{font-size:15px}
+.pop button{margin-top:8px;border:0;background:var(--sea);color:#fff;border-radius:8px;padding:8px 12px;min-height:36px}
+</style>
+<section>
+  <div class="w">
+    <h2>Карта: где сегодня польёт</h2>
+    <p class="sub">Цвет точки — шанс дождя сегодня. Нажми на район, чтобы открыть его прогноз. Слой радара показывает дождь, который идёт прямо сейчас.</p>
+    <div class="mapbar">
+      <label><input type="checkbox" id="radar"> Радар дождя сейчас (RainViewer)</label>
+      <div class="leg"><span><i style="background:#2f9e6a"></i>сухо</span><span><i style="background:#e9b200"></i>возможен</span><span><i style="background:#1f6fd1"></i>дождь</span><span><i style="background:#6b2bd9"></i>ливни</span><span><i style="background:#c2410c"></i>вулкан</span></div>
+    </div>
+    <div id="map"></div>
+  </div>
+</section>
+
+<style>
+.vol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.vol{grid-template-columns:minmax(0,1fr)}}
+.vc{border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px;align-content:start}
+.vc h3{margin:0;font-size:20px}
+.vc h3 small{color:var(--mute);font-weight:500;font-size:14px}
+.mrn{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:4px 10px;font-size:14px;align-items:center}
+.mrn b{font-size:14px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.p-hi{background:light-dark(#dff5ea,#123d2b);color:var(--dry)}
+.p-mid{background:light-dark(#fff3d1,#3b3110);color:light-dark(#8a6400,#f2c94c)}
+.p-lo{background:light-dark(#e6eefc,#16284a);color:var(--rain)}
+.vc .lk{display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
+.vc .lk a{border:1px solid var(--line);border-radius:999px;padding:6px 12px;text-decoration:none}
+</style>
+<section>
+  <div class="w">
+    <h2>Вулканы на рассвете</h2>
+    <p class="sub">Прогноз прямо на высоте вершины, в среднем по моделям: температура и ветер в 4 утра, облака к рассвету. Ясно ли будет на самом рассвете, лучше дополнительно проверить по Windy накануне вечером. Пускают ли на вулкан, смотри по официальному статусу в MAGMA Indonesia.</p>
+    <div class="vol" id="vol"></div>
+  </div>
+</section>
+
+<style>
+.src{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.sc{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:8px;align-content:space-between;text-decoration:none}
+.sc:hover{border-color:var(--sea)}
+.sc b{font-size:18px}
+.sc p{margin:0;font-size:14px;color:var(--mute)}
+.sc .go{font-weight:700;color:var(--sea);font-size:15px}
+.tip{background:var(--soft);border-radius:16px;padding:16px 18px;margin-top:16px;font-size:15px}
+</style>
+<section>
+  <div class="w">
+    <h2 id="srcTitle">Открыть в приложении</h2>
+    <p class="sub">Ссылки сразу открывают выбранный район.</p>
+    <div class="src" id="src"></div>
+    <div class="tip"><b>Как читать прогноз на Бали.</b> В сезон дождей (ноябрь — март) дождь обычно приходит ливнем на час-два, чаще после обеда, и редко идёт весь день. Поэтому «шанс 80%» не значит «весь день дождь»: смотри почасовой график выше. Если планы на ближайшие пару часов, смотри радар. Горы (Кинтамани, Бедугул, вулканы) всегда мокрее и холоднее побережья.</div>
+  </div>
+</section>
+
+<style>
+footer{padding:26px 0 40px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+</style>
+<footer>
+  <div class="w">
+    Данные моделей: Open-Meteo (ECMWF, GFS, ICON, JMA, Météo-France, UK Met Office, BOM, CMA, GEM). Радар: RainViewer. Карта: © OpenStreetMap, © CARTO. Прогноз ориентировочный: перед походом на вулкан проверяй официальные предупреждения BMKG и статус MAGMA Indonesia.
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const AREAS=[
+ ['Чангу',-8.6478,115.1385,'51.03'],['Семиньяк',-8.6913,115.1682,'51.03'],['Кута',-8.7184,115.1686,'51.03'],['Джимбаран',-8.7908,115.1606,'51.03'],
+ ['Улувату',-8.8291,115.0849,'51.03'],['Нуса-Дуа',-8.8008,115.2310,'51.03'],['Санур',-8.6925,115.2625,'51.71'],['Денпасар',-8.6705,115.2126,'51.71'],
+ ['Убуд',-8.5069,115.2625,'51.04'],['Сидемен',-8.4730,115.4410,'51.07'],['Амед',-8.3340,115.6460,'51.07'],['Кинтамани',-8.2478,115.3341,'51.06'],
+ ['Бедугул',-8.2800,115.1667,'51.02'],['Ловина',-8.1590,115.0270,'51.08'],['Нуса-Пенида',-8.7275,115.5444,'51.05']
+].map(([n,lat,lon,k])=>({n,lat,lon,k}));
+const VOLC=[{n:'Батур',lat:-8.2420,lon:115.3750,h:1717,k:'51.06'},{n:'Агунг',lat:-8.3430,lon:115.5080,h:3031,k:'51.07'},{n:'Батукару',lat:-8.3330,lon:115.0880,h:2276,k:'51.02'}];
+const MODELS=[['ecmwf_ifs025','ECMWF','Европа · Windy, Yr, Meteoblue'],['gfs_seamless','GFS','США · Windy и многие приложения'],['icon_seamless','ICON','Германия · Windy'],['jma_seamless','JMA','Япония'],['meteofrance_seamless','Météo-France','Франция'],['ukmo_seamless','UK Met Office','Великобритания'],['bom_access_global','BOM','Австралия'],['cma_grapes_global','CMA','Китай'],['gem_seamless','GEM','Канада']];
+const MS=MODELS.map(m=>m[0]).join(',');
+const DOW=['вс','пн','вт','ср','чт','пт','сб'], MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,V=null,cur=0,hday=0;
+try{const s=localStorage.getItem('bw-area');if(s!==null&&AREAS[+s])cur=+s}catch(e){}
+
+const ico={
+ sun:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#ffb703"/><g stroke="#ffb703" stroke-width="4" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7"/></g></svg>',
+ part:'<svg viewBox="0 0 64 64"><circle cx="24" cy="24" r="10" fill="#ffb703"/><path d="M20 50h26a10 10 0 0 0 0-20 14 14 0 0 0-27 3 8.5 8.5 0 0 0 1 17z" fill="#b9c7cc"/></svg>',
+ rain:'<svg viewBox="0 0 64 64"><path d="M18 38h28a10 10 0 0 0 0-20 14 14 0 0 0-27 3 8.5 8.5 0 0 0-1 17z" fill="#9fb0b6"/><g stroke="#1f6fd1" stroke-width="4" stroke-linecap="round"><path d="M22 46l-3 8M33 46l-3 8M44 46l-3 8"/></g></svg>',
+ storm:'<svg viewBox="0 0 64 64"><path d="M18 36h28a10 10 0 0 0 0-20 14 14 0 0 0-27 3 8.5 8.5 0 0 0-1 17z" fill="#6e7f86"/><path d="M33 38l-8 12h7l-4 10 12-15h-7l4-7z" fill="#ffb703"/><g stroke="#1f6fd1" stroke-width="4" stroke-linecap="round"><path d="M18 44l-3 7M48 44l-3 7"/></g></svg>'
+};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const r1=x=>x<10?Math.round(x*10)/10:Math.round(x);
+function dayStats(o,i){
+  const p=[],tx=[],tn=[],w=[];
+  for(const [m] of MODELS){const d=o.daily;const v=d['precipitation_sum_'+m]?.[i];if(v!=null)p.push(v);
+    const a=d['temperature_2m_max_'+m]?.[i];if(a!=null)tx.push(a);const b=d['temperature_2m_min_'+m]?.[i];if(b!=null)tn.push(b);const c=d['wind_speed_10m_max_'+m]?.[i];if(c!=null)w.push(c)}
+  if(!p.length)return null;
+  const mm=mean(p),ch=Math.round(100*p.filter(x=>x>=1).length/p.length);
+  let lb,ic;
+  if(ch<30&&mm<1){lb='Сухо';ic='sun'}else if(ch<55&&mm<3){lb='Возможен дождь';ic='part'}else if(mm<6){lb='Небольшой дождь';ic='rain'}else if(mm<15){lb='Дождь';ic='rain'}else{lb='Ливни';ic='storm'}
+  const col=lb==='Сухо'?'#2f9e6a':lb==='Возможен дождь'?'#e9b200':lb==='Ливни'?'#6b2bd9':'#1f6fd1';
+  return{mm,ch,lb,ic,col,min:Math.min(...p),max:Math.max(...p),tx:tx.length?mean(tx):null,tn:tn.length?mean(tn):null,w:w.length?mean(w):null,n:p.length,agree:ch<=15||ch>=85?'Модели почти единодушны':ch>=35&&ch<=65?'Модели расходятся — прогноз неуверенный':'Большинство моделей согласны'};
+}
+function hourMean(o,key,i){const v=[];for(const [m] of MODELS){const x=o.hourly[key+'_'+m]?.[i];if(x!=null)v.push(x)}return v.length?mean(v):null}
+function witaNow(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t).value;return{date:`${g('year')}-${g('month')}-${g('day')}`,h:+g('hour')}}
+const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d);return{dow:DOW[dt.getDay()],dm:d+' '+MON[m-1]}};
+
+function renderAreas(){
+  $('areas').innerHTML=AREAS.map((a,i)=>`<button data-i="${i}" aria-pressed="${i===cur}">${esc(a.n)}</button>`).join('');
+}
+$('areas').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(+b.dataset.i)});
+function select(i,scroll){cur=i;try{localStorage.setItem('bw-area',i)}catch(e){}
+  for(const b of $('areas').children)b.setAttribute('aria-pressed',+b.dataset.i===i);
+  $('areas').children[i]?.scrollIntoView({block:'nearest',inline:'center'});
+  render();if(scroll)window.scrollTo({top:0,behavior:'smooth'})}
+
+function render(){
+  const a=AREAS[cur];$('wkTitle').textContent='Неделя · '+a.n;$('srcTitle').textContent='Открыть '+a.n+' в приложении';renderSrc(a);
+  if(!D)return;const o=D[cur],t=dayStats(o,0),now=witaNow();
+  const tn=hourMean(o,'temperature_2m',o.hourly.time.findIndex(x=>x.startsWith(now.date+'T'+String(now.h).padStart(2,'0'))));
+  $('now').innerHTML=`<div class="row">${ico[t.ic]}<div><div class="say">${t.lb}</div><div class="agree">Сегодня · ${esc(a.n)} · ${t.agree}</div></div></div>
+   <div class="t">${t.tx!=null?Math.round(t.tx)+'°':'—'} <small>ночью ${t.tn!=null?Math.round(t.tn)+'°':'—'}${tn!=null?' · сейчас '+Math.round(tn)+'°':''}</small></div>
+   <div class="facts"><div><b>${t.ch}%</b><span>шанс дождя</span></div><div><b>${r1(t.mm)} мм</b><span>от ${r1(t.min)} до ${r1(t.max)}</span></div><div><b>${t.w!=null?Math.round(t.w):'—'} км/ч</b><span>ветер, порывы выше</span></div></div>`;
+  renderHours(o,now);
+  $('days').innerHTML=o.daily.time.map((d,i)=>{const s=dayStats(o,i);if(!s)return'';const f=fmtD(d);return`<div class="day"><div class="d">${i===0?'Сегодня':i===1?'Завтра':f.dow}<small>${f.dm}</small></div>${ico[s.ic]}<div><div class="lb">${s.lb}</div><div class="ch" title="шанс дождя ${s.ch}%"><i style="width:${s.ch}%"></i></div><div class="mm">${s.ch}% · ${r1(s.mm)} мм (${r1(s.min)}–${r1(s.max)})</div></div><div class="tt">${s.tx!=null?Math.round(s.tx)+'°':''} <span>${s.tn!=null?Math.round(s.tn)+'°':''}</span></div></div>`}).join('');
+  const days=o.daily.time,cell=v=>{if(v==null)return'<td>—</td>';const a=Math.min(1,v/25);return`<td class="c" style="background:rgba(31,111,209,${(0.06+a*0.7).toFixed(2)});color:${a>0.55?'#fff':'inherit'}">${r1(v)}</td>`};
+  $('models').innerHTML=`<thead><tr><th>Модель</th>${days.map((d,i)=>`<th>${i===0?'сег':fmtD(d).dow} ${fmtD(d).dm.split(' ')[0]}</th>`).join('')}</tr></thead><tbody>`+
+   MODELS.map(([m,n,u])=>`<tr><td class="m">${n}<small>${u}</small></td>${days.map((_,i)=>cell(o.daily['precipitation_sum_'+m]?.[i])).join('')}</tr>`).join('')+
+   `<tr class="avg"><td>Среднее</td>${days.map((_,i)=>{const s=dayStats(o,i);return`<td>${s?r1(s.mm):'—'}</td>`}).join('')}</tr></tbody>`;
+}
+function renderHours(o,now){
+  const date=hday===0?now.date:o.daily.time[1];
+  const rows=[];for(let h=0;h<24;h++){const i=o.hourly.time.indexOf(date+'T'+String(h).padStart(2,'0')+':00');rows.push(i<0?null:hourMean(o,'precipitation',i))}
+  const mx=Math.max(1,...rows.filter(x=>x!=null));
+  $('bars').innerHTML=rows.map((v,h)=>`<i class="${hday===0&&h<now.h?'past':''}" style="height:${v==null?0:Math.max(2,v/mx*100)}%" title="${h}:00 — ${v==null?'нет данных':r1(v)+' мм'}"></i>`).join('');
+  let from=hday===0?now.h:6,first=-1;for(let h=Math.max(from,6);h<22;h++){if(rows[h]!=null&&rows[h]>=0.4){first=h;break}}
+  let txt;if(first<0)txt='До вечера без заметного дождя по среднему прогнозу.';else if(first<=from)txt='Дождь вероятен уже сейчас, пик — '+rows.indexOf(Math.max(...rows.filter(x=>x!=null)))+':00.';else txt=`Сухо примерно до ${first}:00, дальше вероятен дождь.`;
+  $('dry').textContent=txt;
+}
+for(const k of [0,1])$('hd'+k).addEventListener('click',()=>{hday=k;$('hd0').setAttribute('aria-pressed',k===0);$('hd1').setAttribute('aria-pressed',k===1);if(D)renderHours(D[cur],witaNow())});
+
+function links(a){const la=a.lat.toFixed(4),lo=a.lon.toFixed(4),mb=Math.abs(a.lat).toFixed(3)+'S'+a.lon.toFixed(3)+'E';return[
+ ['Windy','Карты моделей ECMWF, GFS, ICON, ветер, волны и облака. Удобно сравнивать модели, любимое приложение серферов.',`https://www.windy.com/${la}/${lo}?rain,${la},${lo},11`],
+ ['Meteoblue','Мультимодельный прогноз и подробные метеограммы. Хорошо учитывает рельеф, поэтому полезен для гор и вулканов.',`https://www.meteoblue.com/en/weather/forecast/multimodel/${mb}`],
+ ['BMKG','Официальная метеослужба Индонезии, прогноз по деревням и предупреждения о ливнях. В телефоне — приложение Info BMKG.',`https://www.bmkg.go.id/cuaca/prakiraan-cuaca/${a.k}`],
+ ['RainViewer','Живой радар: где дождь идёт прямо сейчас и куда он движется в ближайший час-два.',`https://www.rainviewer.com/map.html?loc=${la},${lo},10&layer=radar&sm=1&sn=1`],
+ ['Ventusky','Наглядные карты осадков и облаков по часам на несколько дней вперёд.',`https://www.ventusky.com/?p=${la};${lo};10&l=rain-3h`],
+ ['Yr','Норвежская метеослужба на модели ECMWF, простая и понятная почасовка.',`https://www.yr.no/en/forecast/daily-table/${la},${lo}`],
+ ['AccuWeather','Популярный сервис с минутным прогнозом. В тропиках точный прогноз дождя по минутам ненадёжен у любого приложения.',`https://www.accuweather.com/en/search-locations?query=${encodeURIComponent(a.n0||a.en||'Bali')}`],
+ ['MAGMA Indonesia','Официальный статус вулканов Индонезии, уровни активности I–IV и зоны ограничений.','https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas']]}
+const EN={'Чангу':'Canggu','Семиньяк':'Seminyak','Кута':'Kuta Bali','Джимбаран':'Jimbaran','Улувату':'Uluwatu','Нуса-Дуа':'Nusa Dua','Санур':'Sanur','Денпасар':'Denpasar','Убуд':'Ubud','Сидемен':'Sidemen','Амед':'Amed','Кинтамани':'Kintamani','Бедугул':'Bedugul','Ловина':'Lovina','Нуса-Пенида':'Nusa Penida'};
+function renderSrc(a){a.en=EN[a.n];$('src').innerHTML=links(a).map(([n,p,u])=>`<a class="sc" href="${esc(u)}" target="_blank" rel="noopener"><div><b>${n}</b><p>${p}</p></div><span class="go">Открыть →</span></a>`).join('')}
+
+function renderVol(){
+  if(!V){$('vol').innerHTML=VOLC.map(v=>`<div class="vc"><h3>${v.n} <small>${v.h} м</small></h3><div class="sub">Загружаю…</div></div>`).join('');return}
+  $('vol').innerHTML=VOLC.map((v,vi)=>{const o=V[vi],now=witaNow();const ds=[...new Set(o.hourly.time.map(t=>t.slice(0,10)))].filter(d=>d>now.date||(d===now.date&&now.h<5)).slice(0,3);
+    const rows=ds.map(d=>{const at=h=>o.hourly.time.indexOf(d+'T'+String(h).padStart(2,'0')+':00');const t=hourMean(o,'temperature_2m',at(4)),w=hourMean(o,'wind_speed_10m',at(4)),c5=hourMean(o,'cloud_cover',at(5)),c6=hourMean(o,'cloud_cover',at(6));
+      const cc=c5!=null&&c6!=null?(c5+c6)/2:(c5??c6);const p=cc==null?'':cc<40?'<span class="pill p-hi">ясный рассвет вероятен</span>':cc<70?'<span class="pill p-mid">переменная облачность</span>':'<span class="pill p-lo">скорее в облаках</span>';const f=fmtD(d);
+      return`<b>${f.dow} ${f.dm}</b><div>${t!=null?Math.round(t)+'°':'—'} · ветер ${w!=null?Math.round(w):'—'} км/ч · облака ${cc!=null?Math.round(cc)+'%':'—'}<br>${p}</div>`}).join('');
+    const la=v.lat.toFixed(3),lo=v.lon.toFixed(3);
+    return`<div class="vc"><h3>${v.n} <small>${v.h} м</small></h3><div class="mrn">${rows}</div><div class="lk"><a href="https://www.windy.com/${la}/${lo}?clouds,${la},${lo},12" target="_blank" rel="noopener">Облака на Windy</a><a href="https://www.meteoblue.com/en/weather/forecast/multimodel/${Math.abs(v.lat).toFixed(3)}S${v.lon.toFixed(3)}E" target="_blank" rel="noopener">Meteoblue</a><a href="https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas" target="_blank" rel="noopener">Статус MAGMA</a></div></div>`}).join('');
+}
+
+let map,marks=[],radarLayer=null;
+function initMap(){
+  if(!window.L)return;map=L.map('map',{scrollWheelZoom:false}).setView([-8.42,115.2],9);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap, © CARTO',subdomains:'abcd',maxZoom:16}).addTo(map);
+  AREAS.forEach((a,i)=>{const m=L.circleMarker([a.lat,a.lon],{radius:10,weight:2,color:'#fff',fillColor:'#9fb0b6',fillOpacity:1}).addTo(map);m.on('click',()=>{m.setPopupContent(popup(i)).openPopup()});m.bindPopup('');marks.push(m)});
+  VOLC.forEach(v=>{L.circleMarker([v.lat,v.lon],{radius:9,weight:3,color:'#c2410c',fillColor:'#fff',fillOpacity:1}).addTo(map).bindPopup(`<b>${v.n}</b>, ${v.h} м<br>Прогноз вершины на рассвете — в разделе ниже.`)});
+}
+function popup(i){const a=AREAS[i];const div=document.createElement('div');div.className='pop';const s=D?dayStats(D[i],0):null;
+  div.innerHTML=`<b>${esc(a.n)}</b><br>${s?`${s.lb}, ${s.ch}% · ${r1(s.mm)} мм · ${s.tx!=null?Math.round(s.tx)+'°':''}`:'Загружаю…'}<br>`;const b=document.createElement('button');b.textContent='Открыть прогноз';b.onclick=()=>{map.closePopup();select(i,true)};div.appendChild(b);return div}
+function colorMap(){if(!map||!D)return;marks.forEach((m,i)=>{const s=dayStats(D[i],0);if(s)m.setStyle({fillColor:s.col})})}
+$('radar').addEventListener('change',async e=>{if(!map)return;if(!e.target.checked){if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}return}
+  try{const j=await fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json());const f=j.radar.past[j.radar.past.length-1];
+    radarLayer=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:.7,maxNativeZoom:10,maxZoom:16,attribution:'Радар: RainViewer'}).addTo(map)}catch(err){e.target.checked=false;$('upd').textContent='Радар сейчас недоступен'}});
+
+async function load(){
+  const q=(arr,extra)=>`https://api.open-meteo.com/v1/forecast?latitude=${arr.map(a=>a.lat).join(',')}&longitude=${arr.map(a=>a.lon).join(',')}&models=${MS}&timezone=Asia%2FMakassar&${extra}`;
+  try{
+    const [d,v]=await Promise.all([
+      fetch(q(AREAS,'daily=precipitation_sum,temperature_2m_max,temperature_2m_min,wind_speed_10m_max&hourly=precipitation,temperature_2m&forecast_days=7')).then(r=>r.json()),
+      fetch(q(VOLC,'elevation='+VOLC.map(v=>v.h).join(',')+'&hourly=temperature_2m,wind_speed_10m,cloud_cover&forecast_days=4')).then(r=>r.json())]);
+    if(!Array.isArray(d))throw new Error(d.reason||'нет данных');D=d;V=Array.isArray(v)?v:null;
+    const t=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Makassar',hour:'2-digit',minute:'2-digit',day:'numeric',month:'long'}).format(new Date());
+    $('upd').textContent='Обновлено '+t+' по Бали';render();renderVol();colorMap();
+  }catch(e){$('upd').textContent='Не удалось загрузить прогноз. Проверь интернет и обнови страницу.';$('now').innerHTML='<div class="say">Прогноз не загрузился</div><div class="agree">Ссылки на приложения ниже работают.</div>'}
+}
+renderAreas();render();renderVol();initMap();load();
+setInterval(load,30*60*1000);
+}
+</script>
+</body>
+</html>
