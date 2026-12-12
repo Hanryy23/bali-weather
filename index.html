@@ -306,7 +306,7 @@ function popup(i){const a=AREAS[i];const div=document.createElement('div');div.c
 function colorMap(){if(!map||!D)return;marks.forEach((m,i)=>{const s=dayStats(D[i],0);if(s)m.setStyle({fillColor:s.col})})}
 $('radar').addEventListener('change',async e=>{if(!map)return;if(!e.target.checked){if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}return}
   try{const j=await fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json());const f=j.radar.past[j.radar.past.length-1];
-    radarLayer=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:.7,maxNativeZoom:10,maxZoom:16,attribution:'Радар: RainViewer'}).addTo(map)}catch(err){e.target.checked=false;$('upd').textContent='Радар сейчас недоступен'}});
+    radarLayer=L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:.7,maxNativeZoom:7,maxZoom:17,attribution:'Радар: RainViewer'}).addTo(map)}catch(err){e.target.checked=false;$('upd').textContent='Радар сейчас недоступен'}});
 
 async function load(){
   const q=(arr,extra)=>`https://api.open-meteo.com/v1/forecast?latitude=${arr.map(a=>a.lat).join(',')}&longitude=${arr.map(a=>a.lon).join(',')}&models=${MS}&timezone=Asia%2FMakassar&${extra}`;
