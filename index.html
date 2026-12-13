@@ -179,10 +179,33 @@ tr.vote b{font-size:13px}
     <div class="mexp">
       <div><span class="ico" data-i="sun"></span><span><b>до 1 мм</b>сухо или пара капель</span></div>
       <div><span class="ico" data-i="part"></span><span><b>1–5 мм</b>короткий дождь на 15–30 минут</span></div>
-      <div><span class="ico" data-i="rain"></span><span><b>5–15 мм</b>дождь на час-два</span></div>
-      <div><span class="ico" data-i="storm"></span><span><b>больше 15 мм</b>тропический ливень</span></div>
+      <div><span class="ico" data-i="rain"></span><span><b>5–20 мм</b>дождь на час-два</span></div>
+      <div><span class="ico" data-i="storm"></span><span><b>больше 50 мм</b>ливневый день</span></div>
     </div>
     <div class="scroll"><table id="models"></table></div>
+  </div>
+</section>
+
+<style>
+.rdr{display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:14px;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px}
+.rdr i{width:10px;height:10px;border-radius:50%;flex:none;background:#7bd88f}
+.rdr.r-near i{background:#ffd24a}.rdr.r-here i{background:#6ea8ff}
+.now .rel{font-size:13px;opacity:.88;margin:8px 0 0}
+.accn{padding:14px 16px;margin:10px 0}
+.accn p{margin:6px 0 0;font-size:14px}
+.acct{width:100%;border-collapse:collapse;font-size:13px}
+.acct td:first-child,.acct th:first-child{text-align:left}
+.acct td,.acct th{text-align:center}
+.acct th{font-size:12px;color:var(--mute);font-weight:600;text-align:left;padding:8px 8px}
+.acct td{padding:9px 8px;border-top:1px solid var(--line)}
+.fine{font-size:12px;color:var(--mute);margin:10px 0 0}
+</style>
+<section>
+  <div class="w">
+    <div class="eb">Проверка прогнозов</div>
+    <h2>Кто ошибается и как часто</h2>
+    <p class="sub">Каждый час сверщик сравнивает то, что обещали модели, с тем, что реально показал радар, и считает ошибки по каждой модели. Чем больше накопится данных, тем честнее эта таблица.</p>
+    <div id="acc"><div class="card accn"><b>Загружаю статистику…</b></div></div>
   </div>
 </section>
 
@@ -351,43 +374,51 @@ const ICO={
 const ico=k=>`<span class="ico">${ICO[k]}</span>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ICO[e.dataset.i]);
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const med=a=>{const q=[...a].sort((x,y)=>x-y),n=q.length;return n%2?q[(n-1)/2]:(q[n/2-1]+q[n/2])/2};
 const r1=x=>x==null?'—':x<10?Math.round(x*10)/10:Math.round(x);
 const rd=x=>x==null?'—':Math.round(x);
-const mmIcon=mm=>mm<1?'sun':mm<5?'part':mm<15?'rain':'storm';
-const mmWord=mm=>mm<1?'сухо':mm<5?'короткий дождь':mm<15?'дождь':'ливень';
+/* шкала за сутки (по градации BMKG): до 5 мм слабый, 5–20 дождь, 20–50 сильный, от 50 ливневой день */
+const mmIcon=mm=>mm<1?'sun':mm<5?'part':mm<20?'rain':mm<50?'rain':'storm';
+const mmWord=mm=>mm<1?'сухо':mm<5?'небольшой дождь':mm<20?'дождь':mm<50?'сильный дождь':'ливень';
 
+function dayPeak(o,i){const H=o.hourly;if(!H)return 0;const date=o.daily.time[i];let pk=0;
+  for(let h=0;h<24;h++){const k=H.time.indexOf(date+'T'+pad(h)+':00');if(k<0)continue;const v=[];for(const [m] of MODELS){const a=H['precipitation_'+m]?.[k];if(a!=null)v.push(a)}if(v.length)pk=Math.max(pk,med(v))}return pk}
 function dayStats(o,i){
   const p=[],tx=[],tn=[],w=[];const d=o.daily;
   for(const [m] of MODELS){const v=d['precipitation_sum_'+m]?.[i];if(v!=null)p.push(v);
     const a=d['temperature_2m_max_'+m]?.[i];if(a!=null)tx.push(a);const b=d['temperature_2m_min_'+m]?.[i];if(b!=null)tn.push(b);const c=d['wind_speed_10m_max_'+m]?.[i];if(c!=null)w.push(c)}
   if(!p.length)return null;
-  const mm=mean(p),yes=p.filter(x=>x>=1).length,ch=Math.round(100*yes/p.length);
+  /* медиана, а не среднее: один «мокрый» выброс (61 мм при остальных 10) не должен делать день ливневым */
+  const mm=med(p),avg=mean(p),yes=p.filter(x=>x>=1).length,ch=Math.round(100*yes/p.length),pk=dayPeak(o,i);
   let lb,ic,st;
-  if(ch<30&&mm<1){lb='Сухо';ic='sun';st='sun'}else if(ch<55&&mm<3){lb='Возможен дождь';ic='part';st='part'}else if(mm<6){lb='Небольшой дождь';ic='rain';st='rain'}else if(mm<15){lb='Дождь';ic='rain';st='rain'}else{lb='Ливни';ic='storm';st='storm'}
+  if(ch<30&&mm<1){lb='Сухо';ic='sun';st='sun'}else if(ch<55&&mm<3){lb='Возможен дождь';ic='part';st='part'}else if(mm<5){lb='Небольшой дождь';ic='rain';st='rain'}else if(mm<20){lb='Дождь';ic='rain';st='rain'}
+  else if(mm>=50||(mm>=20&&pk>=7.6)){lb='Ливни';ic='storm';st='storm'}else{lb='Сильный дождь';ic='rain';st='rain'}
   const col=lb==='Сухо'?'#2f9e6a':lb==='Возможен дождь'?'#e9b200':lb==='Ливни'?'#6b2bd9':'#1f6fd1';
-  return{mm,ch,lb,ic,st,col,yes,n:p.length,min:Math.min(...p),max:Math.max(...p),tx:tx.length?mean(tx):null,tn:tn.length?mean(tn):null,w:w.length?mean(w):null,
+  return{mm,avg,pk,ch,lb,ic,st,col,yes,n:p.length,min:Math.min(...p),max:Math.max(...p),tx:tx.length?mean(tx):null,tn:tn.length?mean(tn):null,w:w.length?mean(w):null,
     agree:ch<=15||ch>=85?'Модели почти единодушны':ch>=35&&ch<=65?'Модели расходятся, погода неустойчивая':'Большинство моделей согласны'};
 }
 function hourStats(o,i,h){
   if(i<0)return null;const p=[],c=[],t=[],w=[],H=o.hourly;
-  for(const [m] of MODELS){const a=H['precipitation_'+m]?.[i];if(a!=null)p.push(a);const b=H['cloud_cover_'+m]?.[i];if(b!=null)c.push(b);const x=H['temperature_2m_'+m]?.[i];if(x!=null)t.push(x);const y=H['wind_speed_10m_'+m]?.[i];if(y!=null)w.push(y)}
+  for(const [m] of MODELS){const a=H['precipitation_'+m]?.[i+1];if(a!=null)p.push(a);const b=H['cloud_cover_'+m]?.[i];if(b!=null)c.push(b);const x=H['temperature_2m_'+m]?.[i];if(x!=null)t.push(x);const y=H['wind_speed_10m_'+m]?.[i];if(y!=null)w.push(y)}
   if(!t.length&&!p.length)return null;
-  return{h,mm:p.length?mean(p):null,p:p.length?Math.round(100*p.filter(x=>x>=0.2).length/p.length):null,cc:c.length?mean(c):null,t:t.length?mean(t):null,w:w.length?mean(w):null};
+  return{h,mm:p.length?med(p):null,mx:p.length?Math.max(...p):null,k:p.length?p.filter(x=>x>=0.2).length:null,n:p.length,p:p.length?Math.round(100*p.filter(x=>x>=0.2).length/p.length):null,cc:c.length?mean(c):null,t:t.length?mean(t):null,w:w.length?mean(w):null};
 }
 const hIdx=(o,date,h)=>o.hourly.time.indexOf(date+'T'+pad(h)+':00');
 function dayHours(o,date,from=0,to=23){const r=[];for(let h=from;h<=to;h++)r.push(hourStats(o,hIdx(o,date,h),h)||{h});return r}
 function hourIcon(s){if(!s||(s.t==null&&s.mm==null))return'cloud';const night=s.h<6||s.h>=19;
-  if(s.mm!=null&&s.mm>=2.5)return'storm';if(s.mm!=null&&s.mm>=0.6)return'rain';if(s.mm!=null&&s.mm>=0.2)return'drizzle';
+  if(s.mm!=null&&s.mm>=7.6)return'storm';if(s.mm!=null&&s.mm>=1)return'rain';if(s.mm!=null&&s.mm>=0.2)return'drizzle';
   if(s.cc!=null&&s.cc>=75)return'cloud';if(s.cc!=null&&s.cc>=35)return night?'cloud':'part';return night?'moon':'sun'}
-function hourWord(s){return{storm:'Ливень',rain:'Дождь',drizzle:'Слабый дождь',cloud:'Облачно',part:'Переменная облачность',sun:'Солнечно',moon:'Ясно'}[hourIcon(s)]}
+function hourWord(s){const k=hourIcon(s);if(k==='rain'&&s.mm>=2.5)return'Сильный дождь';return{storm:'Ливень',rain:'Дождь',drizzle:'Слабый дождь',cloud:'Облачно',part:'Переменная облачность',sun:'Солнечно',moon:'Ясно'}[k]}
 function witaNow(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t).value;return{date:`${g('year')}-${g('month')}-${g('day')}`,h:+g('hour')}}
 const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d);return{dow:DOW[dt.getDay()],dowf:DOWF[dt.getDay()],dm:d+' '+MON[m-1],d}};
 const dayName=(i,d)=>i===0?'Сегодня':i===1?'Завтра':fmtD(d).dow;
-function dryText(hours,from){
+function dryText(hours,from,rdr){
   const rows=hours.filter(x=>x.h>=Math.max(from,6)&&x.h<22);if(!rows.length)return'';const first=rows.find(x=>x.mm!=null&&x.mm>=0.4);
   if(!first)return'До вечера без заметного дождя.';
   let pk=rows[0];for(const x of rows)if((x.mm||0)>(pk.mm||0))pk=x;
-  if(first.h<=from)return`Дождь вероятен уже сейчас, сильнее всего около ${pk.h}:00.`;
+  if(first.h<=from){
+    if(rdr==='none')return`Модели обещают дождь прямо сейчас, но радар над районом пуст: по времени они часто ошибаются. Пик по моделям около ${pk.h}:00.`;
+    return`Дождь вероятен уже сейчас, сильнее всего около ${pk.h}:00.`}
   return`Сухо примерно до ${first.h}:00, дальше вероятен дождь, сильнее всего около ${pk.h}:00.`;
 }
 const sunOf=(k,date)=>{if(!S||!S[k]||!S[k].daily)return null;const i=S[k].daily.time.indexOf(date);if(i<0)return null;return{rise:S[k].daily.sunrise?.[i]?.slice(11),set:S[k].daily.sunset?.[i]?.slice(11),uv:S[k].daily.uv_index_max?.[i]}};
@@ -399,7 +430,7 @@ function chart(el,hours,opt={}){
   el.innerHTML=`<div class="cinfo" aria-live="polite"></div><div class="cscroll"><div class="cgrid">${hours.map(x=>`<button class="col${opt.past!=null&&x.h<opt.past?' past':''}" data-h="${x.h}" aria-pressed="false" aria-label="${x.h}:00"><span class="cl" style="opacity:${x.cc==null?0:(0.12+x.cc/100*0.88).toFixed(2)}"></span><span class="ic">${ICO[hourIcon(x)]}</span><span class="bar"><i style="height:${x.mm==null?0:Math.max(2,x.mm/mx*100)}%"></i></span><span class="tv">${x.t!=null?Math.round(x.t)+'°':''}</span><span class="hv">${pad(x.h)}</span></button>`).join('')}</div></div><div class="cleg"><span><i style="width:12px;height:12px;background:var(--rain);border-radius:3px"></i>дождь, мм</span><span><i style="width:16px;height:6px;background:#8c9ca3;border-radius:3px"></i>облачность: чем темнее полоска, тем плотнее</span><span>← листай →</span></div>`;
   const info=el.querySelector('.cinfo'),grid=el.querySelector('.cgrid'),cols=[...el.querySelectorAll('.col')];
   const pick=h=>{const x=hours.find(y=>y.h===h);cols.forEach(c=>c.setAttribute('aria-pressed',+c.dataset.h===h));
-    info.innerHTML=`${ico(hourIcon(x))}<div><div class="h">${pad(h)}:00 · ${hourWord(x)}</div><div class="l">Дождь <b>${x.mm==null?'—':r1(x.mm)+' мм'}</b> · шанс <b>${x.p==null?'—':x.p+'%'}</b> · облака <b>${x.cc==null?'—':rd(x.cc)+'%'}</b> · <b>${x.t==null?'—':Math.round(x.t)+'°'}</b> · ветер <b>${x.w==null?'—':rd(x.w)+' км/ч'}</b></div></div>`};
+    info.innerHTML=`${ico(hourIcon(x))}<div><div class="h">${pad(h)}:00 · ${hourWord(x)}</div><div class="l">Дождь <b>${x.mm==null?'—':r1(x.mm)+' мм'}</b> · моделей за дождь <b>${x.k==null?'—':x.k+' из '+x.n}</b> · облака <b>${x.cc==null?'—':rd(x.cc)+'%'}</b> · <b>${x.t==null?'—':Math.round(x.t)+'°'}</b> · ветер <b>${x.w==null?'—':rd(x.w)+' км/ч'}</b></div></div>`};
   grid.addEventListener('click',e=>{const b=e.target.closest('.col');if(b)pick(+b.dataset.h)});
   if(matchMedia('(hover:hover)').matches)grid.addEventListener('mouseover',e=>{const b=e.target.closest('.col');if(b)pick(+b.dataset.h)});
   const start=hours.some(x=>x.h===opt.sel)?opt.sel:hours[0].h;pick(start);
@@ -407,13 +438,66 @@ function chart(el,hours,opt={}){
   if(c)requestAnimationFrame(()=>{sc.style.scrollBehavior='auto';sc.scrollLeft=c.offsetLeft-sc.clientWidth/2+c.offsetWidth/2;sc.style.scrollBehavior=''});
 }
 
+/* radar: что происходит над районом прямо сейчас */
+let RADAR=null,ST=null,stLead='L3';
+const tileXY=(lat,lon,z)=>{const n=2**z,x=(lon+180)/360*n,r=lat*Math.PI/180,y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;return{x:Math.floor(x),y:Math.floor(y),px:Math.floor((x%1)*256),py:Math.floor((y%1)*256)}};
+const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>rej(new Error('tile'));i.src=u});
+async function loadRadar(){
+  try{
+    const j=await fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json());
+    const fr=j.radar.past.slice(-3),z=7,cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d',{willReadFrequently:true});
+    const echo=(d,px,py,r)=>{for(let y=Math.max(0,py-r);y<=Math.min(255,py+r);y++)for(let x=Math.max(0,px-r);x<=Math.min(255,px+r);x++)if(d[(y*256+x)*4+3]>0)return true;return false};
+    const cov=[],cc={};
+    for(const a of AREAS){const t=tileXY(a.lat,a.lon,z),k=t.x+'_'+t.y;
+      if(!cc[k])cc[k]=loadImg(`https://tilecache.rainviewer.com/v2/coverage/0/256/${z}/${t.x}/${t.y}/0/0_0.png`).then(img=>{cx.clearRect(0,0,256,256);cx.drawImage(img,0,0);return cx.getImageData(0,0,256,256).data}).catch(()=>null);
+      const d=await cc[k];cov.push(!!d&&d[(t.py*256+t.px)*4+3]<128)}
+    const frames=[];
+    for(const f of fr){const cache={},here=[],near=[];
+      for(const a of AREAS){const t=tileXY(a.lat,a.lon,z),k=t.x+'_'+t.y;
+        if(!cache[k])cache[k]=loadImg(`${j.host}${f.path}/256/${z}/${t.x}/${t.y}/2/0_0.png`).then(img=>{cx.clearRect(0,0,256,256);cx.drawImage(img,0,0);return cx.getImageData(0,0,256,256).data});
+        const d=await cache[k];here.push(echo(d,t.px,t.py,2));near.push(echo(d,t.px,t.py,9))}
+      frames.push({t:f.time*1000,here,near})}
+    RADAR={frames,cov};render();
+  }catch(e){console.warn('radar',e);RADAR=null}
+}
+function rdrState(i){
+  if(!RADAR||!RADAR.frames.length)return null;const f=RADAR.frames[RADAR.frames.length-1];
+  if(Date.now()-f.t>45*60*1000||!RADAR.cov[i])return null;
+  return f.here[i]?'here':f.near[i]?'near':'none'}
+function rdrLine(i){const st=rdrState(i);if(!st)return'';
+  const t=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Makassar',hour:'2-digit',minute:'2-digit'}).format(new Date(RADAR.frames[RADAR.frames.length-1].t));
+  const w=st==='here'?'над районом идёт дождь':st==='near'?'дождь рядом, над самим районом сухо':'над районом осадков нет';
+  return`<div class="rdr r-${st}"><i></i><span><b>Радар ${t}:</b> ${w}</span></div>`}
+
+/* точность: что насчитал ежедневный сверщик */
+const STATS_URL='https://raw.githubusercontent.com/Hanryy23/bali-weather/data/stats.json';
+async function loadStats(){try{const r=await fetch(STATS_URL,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);ST=await r.json()}catch(e){ST=null}renderStats();if(D)render()}
+function relLine(k,lead='L3'){const L=ST&&ST.lead&&ST.lead[lead],r=L&&L.rel&&L.rel[k];if(!r||r.n<15)return'';
+  return`В прошлом, когда ${k} из 8 моделей обещали дождь в этот час, радар видел его в ${Math.round(100*r.r/r.n)}% случаев (${r.n} наблюдений).`}
+function renderStats(){
+  const el=$('acc');if(!el)return;
+  if(!ST||!ST.lead||!ST.lead.L3||ST.lead.L3.hours<24){
+    el.innerHTML=`<div class="card accn"><b>Идёт сбор данных</b><p>Каждый час приложение сверяет прогноз моделей с радаром по всем 15 районам и считает, кто и как часто ошибается. ${ST&&ST.lead?`Уже собрано ${ST.lead.L3.hours} часов сверки.`:'Первая сверка ещё не прошла.'} Таблица появится, когда наберётся хотя бы сутки, а по-настоящему полезной станет через неделю.</p></div>`;return}
+  const L=ST.lead[stLead]||ST.lead.L3,names=Object.fromEntries(MODELS.map(m=>[m[0],m[1]]));names.mean='Среднее моделей';names.median='Медиана моделей';
+  const rows=Object.entries(L.models).filter(([,v])=>v.h+v.m>0).map(([id,v])=>({id,n:names[id]||id,far:v.f+v.h?v.f/(v.f+v.h):null,miss:v.h+v.m?v.m/(v.h+v.m):null,bias:v.h+v.m?(v.h+v.f)/(v.h+v.m):null,csi:(v.h+v.m+v.f)?v.h/(v.h+v.m+v.f):0}));
+  rows.sort((a,b)=>b.csi-a.csi);
+  const pct=x=>x==null?'—':Math.round(x*100)+'%';
+  const ar=ST.areas&&ST.areas[AREAS[cur].n],arL=ar&&ar[stLead];
+  const hi=(L.rel||{});let strong='';{let n=0,r=0;for(let k=6;k<=8;k++)if(hi[k]){n+=hi[k].n;r+=hi[k].r}if(n>=15)strong=`Когда 6–8 моделей из 8 обещают дождь, радар видел его в ${Math.round(100*r/n)}% часов (${n} наблюдений).`}
+  el.innerHTML=`<div class="dchips" id="stChips"><button data-l="L3" aria-pressed="${stLead==='L3'}">Ближайшие часы</button><button data-l="L24" aria-pressed="${stLead==='L24'}">Прогноз за сутки</button></div>
+   <div class="card accn"><b>За ${ST.days} дн. · ${L.hours} часов сверки по ${AREAS.length} районам</b>${strong?`<p>${strong}</p>`:''}${arL&&arL.n>=20?`<p><b>${esc(AREAS[cur].n)}:</b> из часов, когда дождь обещали, он не пришёл в ${pct(arL.f/(arL.f+arL.h||1))}; пропущенного дождя ${pct(arL.m/(arL.m+arL.h||1))}.</p>`:''}</div>
+   <div class="scroll"><table class="acct"><thead><tr><th>Модель</th><th>Ложные тревоги</th><th>Пропуски</th><th>Дождя обещает</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td>${pct(r.far)}</td><td>${pct(r.miss)}</td><td>${r.bias==null?'—':r.bias>1.15?'в '+r.bias.toFixed(1)+'× чаще':r.bias<0.85?'в '+(1/r.bias).toFixed(1)+'× реже':'в норме'}</td></tr>`).join('')}</tbody></table></div>
+   <p class="fine">Факт — радар RainViewer над точкой района: час считается дождливым, если эхо было не меньше 20 минут. Ложная тревога: модель обещала дождь, радар пуст. Пропуск: дождь был, модель не обещала. Радар не видит самый слабый дождь, поэтому цифры ориентир, а не истина. Обновлено ${esc(String(ST.updated||'').slice(0,16).replace('T',' '))} UTC.</p>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#stChips button');if(b){stLead=b.dataset.l;renderStats()}});
+
 /* areas & main */
 function renderAreas(){$('areas').innerHTML=AREAS.map((a,i)=>`<button data-i="${i}" aria-pressed="${i===cur}">${esc(a.n)}</button>`).join('')}
 $('areas').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(+b.dataset.i)});
 function select(i,scroll){cur=i;try{localStorage.setItem('bw-area',i)}catch(e){}
   for(const b of $('areas').children)b.setAttribute('aria-pressed',+b.dataset.i===i);
   const b=$('areas').children[i];if(b)$('areas').scrollTo({left:b.offsetLeft-$('areas').clientWidth/2+b.offsetWidth/2,behavior:'smooth'});
-  render();if(scroll)window.scrollTo({top:0,behavior:'smooth'})}
+  render();renderStats();if(scroll)window.scrollTo({top:0,behavior:'smooth'})}
 
 function renderIsland(){if(!D)return;const st=AREAS.map((a,i)=>({a,s:dayStats(D[i],0)})).filter(x=>x.s);
   const dry=[...st].sort((x,y)=>x.s.mm-y.s.mm).slice(0,3).map(x=>x.a.n),wet=[...st].sort((x,y)=>y.s.mm-x.s.mm).slice(0,2).map(x=>x.a.n);
@@ -427,12 +511,13 @@ function render(){
   $('now').className='now s-'+t.st;
   $('now').innerHTML=`<div class="row">${ico(t.ic)}<div><div class="say">${t.lb}</div><div class="agree">Сегодня · ${esc(a.n)} · ${t.agree}</div></div></div>
    <div class="t">${hs&&hs.t!=null?Math.round(hs.t)+'°':rd(t.tx)+'°'} <small>сейчас · днём до ${rd(t.tx)}°, ночью ${rd(t.tn)}°</small></div>
-   <div class="facts"><div><b>${t.ch}%</b><span>шанс дождя · ${t.yes} из ${t.n} моделей</span></div><div><b>${r1(t.mm)} мм</b><span>за день, от ${r1(t.min)} до ${r1(t.max)}</span></div><div><b>${rd(t.w)} км/ч</b><span>ветер днём</span></div>
+   ${rdrLine(cur)}${hs&&hs.k!=null&&relLine(hs.k)?`<div class="rel">${relLine(hs.k)}</div>`:''}
+   <div class="facts"><div><b>${t.yes} из ${t.n}</b><span>моделей обещают дождь (от 1 мм за день)</span></div><div><b>${r1(t.mm)} мм</b><span>за день (медиана), от ${r1(t.min)} до ${r1(t.max)}</span></div><div><b>${rd(t.w)} км/ч</b><span>ветер днём</span></div>
    <div><b>${hs&&hs.cc!=null?rd(hs.cc)+'%':'—'}</b><span>облака сейчас</span></div><div><b>${sun&&sun.rise?sun.rise:'—'}</b><span>рассвет · закат ${sun&&sun.set?sun.set:'—'}</span></div><div><b>${sun&&sun.uv!=null?Math.round(sun.uv):'—'}</b><span>УФ-индекс ${sun?uvWord(sun.uv):''}</span></div></div>
    <button class="more" id="nowMore">Подробно по часам →</button>`;
   $('nowMore').onclick=()=>openDay(cur,0);
   renderHours();
-  $('days').innerHTML=o.daily.time.map((d,i)=>{const s=dayStats(o,i);if(!s)return'';const f=fmtD(d);return`<button class="day" data-d="${i}"><div class="d">${dayName(i,d)}<small>${f.dm}</small></div>${ico(s.ic)}<div><div class="lb">${s.lb}</div><div class="ch" title="шанс дождя ${s.ch}%"><i style="width:${s.ch}%"></i></div><div class="mm">${s.ch}% · ${r1(s.mm)} мм</div></div><div class="tt">${rd(s.tx)}° <span>${rd(s.tn)}°</span></div><span class="go" aria-hidden="true">›</span></button>`}).join('');
+  $('days').innerHTML=o.daily.time.map((d,i)=>{const s=dayStats(o,i);if(!s)return'';const f=fmtD(d);return`<button class="day" data-d="${i}"><div class="d">${dayName(i,d)}<small>${f.dm}</small></div>${ico(s.ic)}<div><div class="lb">${s.lb}</div><div class="ch" title="${s.yes} из ${s.n} моделей обещают дождь"><i style="width:${s.ch}%"></i></div><div class="mm">${s.yes} из ${s.n} · ${r1(s.mm)} мм</div></div><div class="tt">${rd(s.tx)}° <span>${rd(s.tn)}°</span></div><span class="go" aria-hidden="true">›</span></button>`}).join('');
   renderModels();
 }
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(b)openDay(cur,+b.dataset.d)});
@@ -442,7 +527,7 @@ function renderHours(){
   $('hdays').innerHTML=days.map((d,i)=>`<button data-d="${i}" aria-pressed="${i===hday}">${dayName(i,d)}${i>1?' '+fmtD(d).d:''}</button>`).join('');
   const date=days[hday],hours=dayHours(o,date);
   chart($('hchart'),hours,{past:hday===0?now.h:null,sel:hday===0?now.h:12});
-  const d=document.createElement('div');d.className='drytxt';d.textContent=dryText(hours,hday===0?now.h:6);$('hchart').appendChild(d);
+  const d=document.createElement('div');d.className='drytxt';d.textContent=dryText(hours,hday===0?now.h:6,hday===0?rdrState(cur):null);$('hchart').appendChild(d);
 }
 $('hdays').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&D){hday=+b.dataset.d;renderHours()}});
 
@@ -451,7 +536,7 @@ function renderModels(){
   const head=`<thead><tr><th>Модель</th>${days.map((d,i)=>`<th><button data-d="${i}">${dayName(i,d)}<small>${fmtD(d).dm}</small></button></th>`).join('')}</tr></thead>`;
   const vote=`<tr class="vote"><td><b>Сколько за дождь</b><small style="display:block;color:var(--mute);font-size:12px;font-weight:400;white-space:normal;max-width:150px">моделей обещают больше 1 мм</small></td>${days.map((_,i)=>{const s=dayStats(o,i);if(!s)return'<td>—</td>';return`<td><div class="dots">${Array.from({length:s.n},(_,k)=>`<i class="${k<s.yes?'on':''}"></i>`).join('')}</div><b>${s.yes} из ${s.n}</b></td>`}).join('')}</tr>`;
   const rows=MODELS.map(([m,n,u])=>`<tr><td class="m"><b>${n}</b><small>${u}</small></td>${days.map((_,i)=>{const v=o.daily['precipitation_sum_'+m]?.[i];return v==null?'<td class="c"><span>нет<br>данных</span></td>':`<td class="c">${ico(mmIcon(v))}<span>${r1(v)} мм</span></td>`}).join('')}</tr>`).join('');
-  const avg=`<tr class="vote"><td><b>В среднем</b></td>${days.map((_,i)=>{const s=dayStats(o,i);return`<td>${s?`<b>${r1(s.mm)} мм</b><br><span style="font-size:12px;color:var(--mute)">${mmWord(s.mm)}</span>`:'—'}</td>`}).join('')}</tr>`;
+  const avg=`<tr class="vote"><td><b>Итог (медиана)</b></td>${days.map((_,i)=>{const s=dayStats(o,i);return`<td>${s?`<b>${r1(s.mm)} мм</b><br><span style="font-size:12px;color:var(--mute)">${mmWord(s.mm)}</span>`:'—'}</td>`}).join('')}</tr>`;
   $('models').innerHTML=head+'<tbody>'+vote+rows+avg+'</tbody>';
 }
 $('models').addEventListener('click',e=>{const b=e.target.closest('th button');if(b)openDay(cur,+b.dataset.d)});
@@ -469,13 +554,13 @@ function openDay(ai,di){
   if(!s)return;const isToday=date===now.date,hours=dayHours(o,date);
   const dayh=hours.filter(x=>x.h>=7&&x.h<=18&&x.cc!=null),cc=dayh.length?mean(dayh.map(x=>x.cc)):null;
   const chips=o.daily.time.map((d,i)=>`<button data-d="${i}" aria-pressed="${i===di}">${dayName(i,d)}${i>1?' '+fmtD(d).d:''}</button>`).join('');
-  const tab=`<div class="scroll"><table class="htab"><thead><tr><th>Время</th><th></th><th>Темп.</th><th>Дождь</th><th>Шанс</th><th>Облака</th><th>Ветер</th></tr></thead><tbody>${hours.map(x=>`<tr class="${isToday&&x.h<now.h?'past':''}"><td>${pad(x.h)}:00</td><td>${ico(hourIcon(x))}</td><td>${x.t!=null?Math.round(x.t)+'°':'—'}</td><td class="${x.mm>=0.2?'rn':''}">${x.mm==null?'—':r1(x.mm)}</td><td>${x.p==null?'—':x.p+'%'}</td><td>${x.cc==null?'—':rd(x.cc)+'%'}</td><td>${x.w==null?'—':rd(x.w)}</td></tr>`).join('')}</tbody></table></div><div style="font-size:12px;color:var(--mute);margin-top:6px">Дождь — мм за час, ветер — км/ч. Шанс — сколько моделей дают дождь в этот час.</div>`;
+  const tab=`<div class="scroll"><table class="htab"><thead><tr><th>Время</th><th></th><th>Темп.</th><th>Дождь</th><th>Моделей</th><th>Облака</th><th>Ветер</th></tr></thead><tbody>${hours.map(x=>`<tr class="${isToday&&x.h<now.h?'past':''}"><td>${pad(x.h)}:00</td><td>${ico(hourIcon(x))}</td><td>${x.t!=null?Math.round(x.t)+'°':'—'}</td><td class="${x.mm>=0.2?'rn':''}">${x.mm==null?'—':r1(x.mm)}</td><td>${x.k==null?'—':x.k+'/'+x.n}</td><td>${x.cc==null?'—':rd(x.cc)+'%'}</td><td>${x.w==null?'—':rd(x.w)}</td></tr>`).join('')}</tbody></table></div><div style="font-size:12px;color:var(--mute);margin-top:6px">Дождь — мм за этот час (например, в строке 17:00 дождь с 17:00 до 18:00), ветер — км/ч. Моделей — сколько из 8 обещают дождь в этот час (это согласие моделей, а не вероятность).</div>`;
   const ml=MODELS.map(([m,n,u])=>{const v=o.daily['precipitation_sum_'+m]?.[di];return v==null?'':`<div>${ico(mmIcon(v))}<span><b>${n}</b><small>${u.split(' · ')[0]}</small></span><em>${r1(v)} мм<br><small>${mmWord(v)}</small></em></div>`}).join('');
   const la=a.lat.toFixed(4),lo=a.lon.toFixed(4);
   openSheet(`${esc(a.n)}<small>${dayName(di,date)}, ${f.dowf} ${f.dm}</small>`,
    `<div class="sdchips" id="sdc">${chips}</div>
-    <div class="sum">${ico(s.ic)}<div><div class="lb">${s.lb}</div><div class="ds">${s.agree}. ${dryText(hours,isToday?now.h:6)}</div></div></div>
-    <div class="sgrid"><div><b>${rd(s.tx)}° / ${rd(s.tn)}°</b><span>днём / ночью</span></div><div><b>${s.ch}%</b><span>шанс дождя · ${s.yes} из ${s.n}</span></div><div><b>${r1(s.mm)} мм</b><span>за день, от ${r1(s.min)} до ${r1(s.max)}</span></div><div><b>${rd(s.w)} км/ч</b><span>ветер, максимум</span></div>
+    <div class="sum">${ico(s.ic)}<div><div class="lb">${s.lb}</div><div class="ds">${s.agree}. ${dryText(hours,isToday?now.h:6,isToday?rdrState(ai):null)}</div></div></div>
+    <div class="sgrid"><div><b>${rd(s.tx)}° / ${rd(s.tn)}°</b><span>днём / ночью</span></div><div><b>${s.yes} из ${s.n}</b><span>моделей обещают дождь</span></div><div><b>${r1(s.mm)} мм</b><span>за день (медиана), от ${r1(s.min)} до ${r1(s.max)}</span></div><div><b>${rd(s.w)} км/ч</b><span>ветер, максимум</span></div>
     <div><b>${cc==null?'—':rd(cc)+'%'}</b><span>облака днём</span></div><div><b>${sun&&sun.rise?sun.rise:'—'}</b><span>рассвет</span></div><div><b>${sun&&sun.set?sun.set:'—'}</b><span>закат</span></div><div><b>${sun&&sun.uv!=null?Math.round(sun.uv):'—'}</b><span>УФ ${sun?uvWord(sun.uv):''}</span></div></div>
     <div class="blk"><h4>По часам · нажми на час</h4><div class="card"><div id="sdChart"></div></div></div>
     <div class="blk"><h4>Таблица по часам</h4>${tab}</div>
@@ -528,7 +613,7 @@ function openVol(vi,mi){
 /* sources */
 function liveFor(name,ai){
   if(!D)return'';const o=D[ai],s0=dayStats(o,0),s1=dayStats(o,1),M=k=>o.daily['precipitation_sum_'+k]?.[0],now=witaNow();if(!s0)return'';
-  const nx=[0,1,2].map(k=>hourStats(o,hIdx(o,now.date,now.h+k),now.h+k)).filter(Boolean),nmm=nx.reduce((s,x)=>s+(x.mm||0),0);
+  const i0=hIdx(o,now.date,now.h),nx=[0,1,2].map(k=>i0<0?null:hourStats(o,i0+k,(now.h+k)%24)).filter(Boolean),nmm=nx.reduce((s,x)=>s+(x.mm||0),0);
   const hrs=dayHours(o,now.date).filter(x=>x.h>=now.h),pk=hrs.reduce((p,x)=>(x.mm||0)>(p.mm||0)?x:p,hrs[0]||{});
   switch(name){
     case'Windy':return`Сегодня: ECMWF ${r1(M('ecmwf_ifs025'))} мм, GFS ${r1(M('gfs_seamless'))} мм, ICON ${r1(M('icon_seamless'))} мм. В Windy их можно переключать и сравнивать на карте.`;
@@ -565,8 +650,8 @@ function popup(i){const a=AREAS[i],div=document.createElement('div');div.classNa
   const o=D[i],s=dayStats(o,0),s1=dayStats(o,1),now=witaNow(),hrs=dayHours(o,now.date),hs=hrs[now.h],day=hrs.filter(x=>x.h>=7&&x.h<=18&&x.cc!=null),cc=day.length?mean(day.map(x=>x.cc)):null;
   if(!s){div.textContent=a.n;return div}
   div.innerHTML=`<div class="ph">${ico(s.ic)}<div><b>${esc(a.n)}</b>${s.lb}</div></div>
-   <div class="pg"><div><span>Шанс дождя</span><br><b>${s.ch}%</b> · ${s.yes} из ${s.n}</div><div><span>Осадки за день</span><br><b>${r1(s.mm)} мм</b></div><div><span>Сейчас</span><br><b>${hs&&hs.t!=null?Math.round(hs.t)+'°':'—'}</b>, днём до ${rd(s.tx)}°</div><div><span>Облака днём</span><br><b>${cc==null?'—':rd(cc)+'%'}</b></div><div><span>Ветер</span><br><b>${rd(s.w)} км/ч</b></div><div><span>Завтра</span><br><b>${s1?s1.lb.toLowerCase()+', '+s1.ch+'%':'—'}</b></div></div>
-   <div class="pd">${dryText(hrs,now.h)}</div><div class="pb"></div>`;
+   <div class="pg"><div><span>Моделей за дождь</span><br><b>${s.yes} из ${s.n}</b></div><div><span>Осадки за день</span><br><b>${r1(s.mm)} мм</b></div><div><span>Сейчас</span><br><b>${hs&&hs.t!=null?Math.round(hs.t)+'°':'—'}</b>, днём до ${rd(s.tx)}°</div><div><span>Облака днём</span><br><b>${cc==null?'—':rd(cc)+'%'}</b></div><div><span>Ветер</span><br><b>${rd(s.w)} км/ч</b></div><div><span>Завтра</span><br><b>${s1?s1.lb.toLowerCase()+', '+s1.ch+'%':'—'}</b></div></div>
+   <div class="pd">${dryText(hrs,now.h,rdrState(i))}</div><div class="pb"></div>`;
   const b1=document.createElement('button');b1.textContent='Подробно по часам';b1.onclick=()=>{map.closePopup();select(i);openDay(i,0)};
   const b2=document.createElement('button');b2.textContent='Выбрать район';b2.onclick=()=>{map.closePopup();select(i,true)};
   div.querySelector('.pb').append(b1,b2);return div}
@@ -594,8 +679,8 @@ async function load(){
     $('upd').textContent='Обновлено '+t+' по Бали';render();renderIsland();renderVol();colorMap();
   }catch(e){console.error(e);$('upd').textContent='Не удалось загрузить прогноз. Проверь интернет и обнови страницу.';$('now').innerHTML='<div class="say">Прогноз не загрузился</div><div class="agree">Ссылки на приложения ниже работают.</div>'}
 }
-renderAreas();render();renderVol();initMap();load();
-setInterval(load,30*60*1000);
+renderAreas();render();renderVol();initMap();load();loadRadar();loadStats();
+setInterval(load,30*60*1000);setInterval(loadRadar,10*60*1000);setInterval(loadStats,60*60*1000);
 }
 </script>
 </body>

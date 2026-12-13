@@ -1,0 +1,55 @@
+name: Сверка прогнозов
+
+on:
+  schedule:
+    - cron: '7 * * * *'      # каждый час
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/verify.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install pillow
+
+      - name: Самопроверка скрипта
+        run: python scripts/verify.py --selftest
+
+      - name: Подтянуть ветку data
+        run: |
+          REMOTE="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$REMOTE" data >/dev/null 2>&1; then
+            git clone --depth 1 --branch data "$REMOTE" data
+          else
+            mkdir data && cd data && git init -b data && git remote add origin "$REMOTE"
+          fi
+
+      - name: Снять радар и прогноз, пересчитать статистику
+        run: python scripts/verify.py data
+
+      - name: Сохранить в ветку data
+        working-directory: data
+        run: |
+          git config user.name "bali-weather-bot"
+          git config user.email "bali-weather-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Сверка $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin data
