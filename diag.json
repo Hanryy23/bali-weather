@@ -1,0 +1,965 @@
+{
+ "at": "2026-12-13T10:50:58+00:00",
+ "host": "https://tilecache.rainviewer.com",
+ "radar_past": 13,
+ "radar_nowcast": 0,
+ "satellite_ir": 0,
+ "keys": [
+  "version",
+  "generated",
+  "host",
+  "radar",
+  "satellite"
+ ],
+ "frame": {
+  "time": 1797159000,
+  "path": "/v2/radar/a6e52bdb28ac"
+ },
+ "areas": [
+  {
+   "area": "Чангу",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    240,
+    22
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     136,
+     221,
+     238,
+     255
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Семиньяк",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    242,
+    26
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 100,
+    "rgba_at_point": [
+     146,
+     136,
+     113,
+     100
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 150,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Кута",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    242,
+    28
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 100,
+    "rgba_at_point": [
+     146,
+     136,
+     113,
+     100
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Джимбаран",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    242,
+    35
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     136,
+     221,
+     238,
+     255
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Улувату",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    235,
+    38
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     136,
+     221,
+     238,
+     255
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Нуса-Дуа",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    248,
+    36
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 100,
+    "rgba_at_point": [
+     146,
+     136,
+     113,
+     100
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 150,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Санур",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    251,
+    26
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     136,
+     221,
+     238,
+     255
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Денпасар",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    246,
+    24
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     136,
+     221,
+     238,
+     255
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Убуд",
+   "tile": [
+    104,
+    67
+   ],
+   "px": [
+    251,
+    9
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     255,
+     238,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 0.124,
+    "top_alpha": [
+     [
+      57387,
+      0
+     ],
+     [
+      3035,
+      255
+     ],
+     [
+      2939,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Сидемен",
+   "tile": [
+    105,
+    67
+   ],
+   "px": [
+    11,
+    6
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     119,
+     170,
+     255
+    ],
+    "nonzero_alpha_frac": 0.109,
+    "top_alpha": [
+     [
+      58411,
+      0
+     ],
+     [
+      4009,
+      255
+     ],
+     [
+      1601,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Амед",
+   "tile": [
+    105,
+    66
+   ],
+   "px": [
+    30,
+    249
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 0,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "nonzero_alpha_frac": 0.053,
+    "top_alpha": [
+     [
+      62035,
+      0
+     ],
+     [
+      2103,
+      255
+     ],
+     [
+      825,
+      150
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Кинтамани",
+   "tile": [
+    105,
+    66
+   ],
+   "px": [
+    1,
+    241
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 0,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "nonzero_alpha_frac": 0.053,
+    "top_alpha": [
+     [
+      62035,
+      0
+     ],
+     [
+      2103,
+      255
+     ],
+     [
+      825,
+      150
+     ]
+    ],
+    "echo_r2": 0,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Бедугул",
+   "tile": [
+    104,
+    66
+   ],
+   "px": [
+    242,
+    244
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     119,
+     170,
+     255
+    ],
+    "nonzero_alpha_frac": 0.164,
+    "top_alpha": [
+     [
+      54765,
+      0
+     ],
+     [
+      5339,
+      255
+     ],
+     [
+      2799,
+      150
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Ловина",
+   "tile": [
+    104,
+    66
+   ],
+   "px": [
+    230,
+    233
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     163,
+     224,
+     255
+    ],
+    "nonzero_alpha_frac": 0.164,
+    "top_alpha": [
+     [
+      54765,
+      0
+     ],
+     [
+      5339,
+      255
+     ],
+     [
+      2799,
+      150
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  },
+  {
+   "area": "Нуса-Пенида",
+   "tile": [
+    105,
+    67
+   ],
+   "px": [
+    21,
+    29
+   ],
+   "cov": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     0,
+     0,
+     255
+    ],
+    "nonzero_alpha_frac": 1.0,
+    "top_alpha": [
+     [
+      65536,
+      255
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   },
+   "radar": {
+    "size": [
+     256,
+     256
+    ],
+    "alpha_at_point": 255,
+    "rgba_at_point": [
+     0,
+     163,
+     224,
+     255
+    ],
+    "nonzero_alpha_frac": 0.109,
+    "top_alpha": [
+     [
+      58411,
+      0
+     ],
+     [
+      4009,
+      255
+     ],
+     [
+      1601,
+      100
+     ]
+    ],
+    "echo_r2": 255,
+    "echo_r9": 255
+   }
+  }
+ ]
+}
