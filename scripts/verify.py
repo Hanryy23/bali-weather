@@ -316,9 +316,52 @@ def selftest():
     print('selftest OK')
 
 
+def diag(d):
+    """Разовая диагностика: как RainViewer отдаёт покрытие и эхо над Бали. Пишет d/diag.json."""
+    from PIL import Image
+    out = {'at': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}
+    try:
+        j = get_json('https://api.rainviewer.com/public/weather-maps.json')
+    except Exception as e:  # noqa
+        out['maps_error'] = repr(e)
+        json.dump(out, open(os.path.join(d, 'diag.json'), 'w'), indent=1)
+        return
+    out['host'] = j.get('host')
+    out['radar_past'] = len(j.get('radar', {}).get('past', []))
+    out['radar_nowcast'] = len(j.get('radar', {}).get('nowcast', []))
+    out['satellite_ir'] = len(j.get('satellite', {}).get('infrared', []))
+    out['keys'] = list(j.keys())
+    host, frame = j['host'], j['radar']['past'][-1]
+    out['frame'] = frame
+    tiles, seen = [], set()
+    for n, lat, lon in AREAS:
+        x, y, px, py = tile_xy(lat, lon)
+        rec = {'area': n, 'tile': [x, y], 'px': [px, py]}
+        for name, url in (('cov', f'https://tilecache.rainviewer.com/v2/coverage/0/256/{Z}/{x}/{y}/0/0_0.png'),
+                          ('radar', f"{host}{frame['path']}/256/{Z}/{x}/{y}/2/0_0.png")):
+            try:
+                im = Image.open(io.BytesIO(_get(url))).convert('RGBA')
+                a = im.getchannel('A')
+                hist = a.histogram()
+                nz = sum(hist[1:])
+                top = sorted(((c, v) for v, c in enumerate(hist) if c), reverse=True)[:3]
+                rec[name] = {'size': im.size, 'alpha_at_point': a.getpixel((px, py)), 'rgba_at_point': im.getpixel((px, py)),
+                             'nonzero_alpha_frac': round(nz / (im.size[0] * im.size[1]), 3), 'top_alpha': top,
+                             'echo_r2': a.crop((max(0, px - 2), max(0, py - 2), min(256, px + 3), min(256, py + 3))).getextrema()[1],
+                             'echo_r9': a.crop((max(0, px - 9), max(0, py - 9), min(256, px + 10), min(256, py + 10))).getextrema()[1]}
+            except Exception as e:  # noqa
+                rec[name] = {'error': repr(e)[:160]}
+        tiles.append(rec)
+    out['areas'] = tiles
+    json.dump(out, open(os.path.join(d, 'diag.json'), 'w'), indent=1, ensure_ascii=False, default=str)
+    print('diag written')
+
+
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == '--selftest':
         selftest()
+    elif len(sys.argv) > 2 and sys.argv[1] == '--diag':
+        diag(sys.argv[2])
     else:
         d = sys.argv[1] if len(sys.argv) > 1 else 'data'
         stats, errs = run(d)

@@ -41,6 +41,10 @@ jobs:
             mkdir data && cd data && git init -b data && git remote add origin "$REMOTE"
           fi
 
+      - name: Диагностика радара
+        continue-on-error: true
+        run: python scripts/verify.py --diag data
+
       - name: Снять радар и прогноз, пересчитать статистику
         run: python scripts/verify.py data
 
