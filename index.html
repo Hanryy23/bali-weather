@@ -417,7 +417,7 @@ function dryText(hours,from,rdr){
   if(!first)return'До вечера без заметного дождя.';
   let pk=rows[0];for(const x of rows)if((x.mm||0)>(pk.mm||0))pk=x;
   if(first.h<=from){
-    if(rdr==='none')return`Модели обещают дождь прямо сейчас, но радар над районом пуст: по времени они часто ошибаются. Пик по моделям около ${pk.h}:00.`;
+    if(rdr==='none')return`Модели обещают дождь прямо сейчас, но по спутнику и радару над районом пусто: по времени они часто ошибаются. Пик по моделям около ${pk.h}:00.`;
     return`Дождь вероятен уже сейчас, сильнее всего около ${pk.h}:00.`}
   return`Сухо примерно до ${first.h}:00, дальше вероятен дождь, сильнее всего около ${pk.h}:00.`;
 }
@@ -447,10 +447,7 @@ async function loadRadar(){
     const j=await fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json());
     const fr=j.radar.past.slice(-3),z=7,cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d',{willReadFrequently:true});
     const echo=(d,px,py,r)=>{for(let y=Math.max(0,py-r);y<=Math.min(255,py+r);y++)for(let x=Math.max(0,px-r);x<=Math.min(255,px+r);x++)if(d[(y*256+x)*4+3]>0)return true;return false};
-    const cov=[],cc={};
-    for(const a of AREAS){const t=tileXY(a.lat,a.lon,z),k=t.x+'_'+t.y;
-      if(!cc[k])cc[k]=loadImg(`https://tilecache.rainviewer.com/v2/coverage/0/256/${z}/${t.x}/${t.y}/0/0_0.png`).then(img=>{cx.clearRect(0,0,256,256);cx.drawImage(img,0,0);return cx.getImageData(0,0,256,256).data}).catch(()=>null);
-      const d=await cc[k];cov.push(!!d&&d[(t.py*256+t.px)*4+3]<128)}
+    const cov=AREAS.map(()=>true); /* над Бали у RainViewer нет наземного радара: это оценка по спутнику, но она не зависит от моделей */
     const frames=[];
     for(const f of fr){const cache={},here=[],near=[];
       for(const a of AREAS){const t=tileXY(a.lat,a.lon,z),k=t.x+'_'+t.y;
@@ -467,7 +464,7 @@ function rdrState(i){
 function rdrLine(i){const st=rdrState(i);if(!st)return'';
   const t=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Makassar',hour:'2-digit',minute:'2-digit'}).format(new Date(RADAR.frames[RADAR.frames.length-1].t));
   const w=st==='here'?'над районом идёт дождь':st==='near'?'дождь рядом, над самим районом сухо':'над районом осадков нет';
-  return`<div class="rdr r-${st}"><i></i><span><b>Радар ${t}:</b> ${w}</span></div>`}
+  return`<div class="rdr r-${st}"><i></i><span><b>Спутник и радар ${t}:</b> ${w}</span></div>`}
 
 /* точность: что насчитал ежедневный сверщик */
 const STATS_URL='https://raw.githubusercontent.com/Hanryy23/bali-weather/data/stats.json';
@@ -476,18 +473,21 @@ function relLine(k,lead='L3'){const L=ST&&ST.lead&&ST.lead[lead],r=L&&L.rel&&L.r
   return`В прошлом, когда ${k} из 8 моделей обещали дождь в этот час, радар видел его в ${Math.round(100*r.r/r.n)}% случаев (${r.n} наблюдений).`}
 function renderStats(){
   const el=$('acc');if(!el)return;
+  const mt=ST&&ST.metar&&ST.metar.lead&&(ST.metar.lead[stLead]||ST.metar.lead.L3);
   if(!ST||!ST.lead||!ST.lead.L3||ST.lead.L3.hours<24){
-    el.innerHTML=`<div class="card accn"><b>Идёт сбор данных</b><p>Каждый час приложение сверяет прогноз моделей с радаром по всем 15 районам и считает, кто и как часто ошибается. ${ST&&ST.lead?`Уже собрано ${ST.lead.L3.hours} часов сверки.`:'Первая сверка ещё не прошла.'} Таблица появится, когда наберётся хотя бы сутки, а по-настоящему полезной станет через неделю.</p></div>`;return}
+    el.innerHTML=`<div class="card accn"><b>Идёт сбор данных</b><p>Каждый час приложение сверяет прогноз моделей с тем, что было на самом деле: по спутнику и радару RainViewer (все 15 районов) и по сводкам погоды аэропорта Нгурах-Рай. ${ST&&ST.lead?`Уже собрано: ${ST.lead.L3.hours} ч по спутнику${mt?`, ${mt.hours} ч по аэропорту`:''}.`:'Первая сверка ещё не прошла.'} Таблица появится, когда наберётся хотя бы сутки, а по-настоящему полезной станет через неделю.</p></div>`;return}
   const L=ST.lead[stLead]||ST.lead.L3,names=Object.fromEntries(MODELS.map(m=>[m[0],m[1]]));names.mean='Среднее моделей';names.median='Медиана моделей';
-  const rows=Object.entries(L.models).filter(([,v])=>v.h+v.m>0).map(([id,v])=>({id,n:names[id]||id,far:v.f+v.h?v.f/(v.f+v.h):null,miss:v.h+v.m?v.m/(v.h+v.m):null,bias:v.h+v.m?(v.h+v.f)/(v.h+v.m):null,csi:(v.h+v.m+v.f)?v.h/(v.h+v.m+v.f):0}));
-  rows.sort((a,b)=>b.csi-a.csi);
   const pct=x=>x==null?'—':Math.round(x*100)+'%';
+  const mk=LL=>{const rows=Object.entries(LL.models).filter(([,v])=>v.h+v.m>0).map(([id,v])=>({id,n:names[id]||id,far:v.f+v.h?v.f/(v.f+v.h):null,miss:v.h+v.m?v.m/(v.h+v.m):null,bias:v.h+v.m?(v.h+v.f)/(v.h+v.m):null,csi:(v.h+v.m+v.f)?v.h/(v.h+v.m+v.f):0}));
+    rows.sort((a,b)=>b.csi-a.csi);
+    return`<div class="scroll"><table class="acct"><thead><tr><th>Модель</th><th>Ложные тревоги</th><th>Пропуски</th><th>Дождя обещает</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td>${pct(r.far)}</td><td>${pct(r.miss)}</td><td>${r.bias==null?'—':r.bias>1.15?'в '+r.bias.toFixed(1)+'× чаще':r.bias<0.85?'в '+(1/r.bias).toFixed(1)+'× реже':'в норме'}</td></tr>`).join('')}</tbody></table></div>`};
   const ar=ST.areas&&ST.areas[AREAS[cur].n],arL=ar&&ar[stLead];
-  const hi=(L.rel||{});let strong='';{let n=0,r=0;for(let k=6;k<=8;k++)if(hi[k]){n+=hi[k].n;r+=hi[k].r}if(n>=15)strong=`Когда 6–8 моделей из 8 обещают дождь, радар видел его в ${Math.round(100*r/n)}% часов (${n} наблюдений).`}
+  const hi=(L.rel||{});let strong='';{let n=0,r=0;for(let k=6;k<=8;k++)if(hi[k]){n+=hi[k].n;r+=hi[k].r}if(n>=15)strong=`Когда 6–8 моделей из 8 обещают дождь, спутник и радар видели его в ${Math.round(100*r/n)}% часов (${n} наблюдений).`}
   el.innerHTML=`<div class="dchips" id="stChips"><button data-l="L3" aria-pressed="${stLead==='L3'}">Ближайшие часы</button><button data-l="L24" aria-pressed="${stLead==='L24'}">Прогноз за сутки</button></div>
-   <div class="card accn"><b>За ${ST.days} дн. · ${L.hours} часов сверки по ${AREAS.length} районам</b>${strong?`<p>${strong}</p>`:''}${arL&&arL.n>=20?`<p><b>${esc(AREAS[cur].n)}:</b> из часов, когда дождь обещали, он не пришёл в ${pct(arL.f/(arL.f+arL.h||1))}; пропущенного дождя ${pct(arL.m/(arL.m+arL.h||1))}.</p>`:''}</div>
-   <div class="scroll"><table class="acct"><thead><tr><th>Модель</th><th>Ложные тревоги</th><th>Пропуски</th><th>Дождя обещает</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td>${pct(r.far)}</td><td>${pct(r.miss)}</td><td>${r.bias==null?'—':r.bias>1.15?'в '+r.bias.toFixed(1)+'× чаще':r.bias<0.85?'в '+(1/r.bias).toFixed(1)+'× реже':'в норме'}</td></tr>`).join('')}</tbody></table></div>
-   <p class="fine">Факт — радар RainViewer над точкой района: час считается дождливым, если эхо было не меньше 20 минут. Ложная тревога: модель обещала дождь, радар пуст. Пропуск: дождь был, модель не обещала. Радар не видит самый слабый дождь, поэтому цифры ориентир, а не истина. Обновлено ${esc(String(ST.updated||'').slice(0,16).replace('T',' '))} UTC.</p>`;
+   <div class="card accn"><b>Спутник и радар · за ${ST.days} дн. · ${L.hours} часов сверки по ${AREAS.length} районам</b>${strong?`<p>${strong}</p>`:''}${arL&&arL.n>=20?`<p><b>${esc(AREAS[cur].n)}:</b> из часов, когда дождь обещали, он не пришёл в ${pct(arL.f/(arL.f+arL.h||1))}; пропущенного дождя ${pct(arL.m/(arL.m+arL.h||1))}.</p>`:''}</div>
+   ${mk(L)}
+   ${mt&&mt.hours>=12?`<div class="card accn"><b>Аэропорт Нгурах-Рай · настоящие наблюдения · ${mt.hours} часов сверки</b><p>Дождь на станции был или нет, по официальным сводкам погоды. Сравниваем с прогнозом для Куты и Джимбарана.</p></div>${mk(mt)}`:''}
+   <p class="fine">Факт №1: RainViewer над точкой района. Наземного радара над Бали у него нет, поэтому это оценка по спутнику, слабый дождь она видит плохо. Час считается дождливым, если эхо держалось не меньше 20 минут. Факт №2: сводки погоды аэропорта, это единственная настоящая станция, но она одна. Ложная тревога: модель обещала дождь, а его не было. Пропуск: дождь был, модель не обещала. Цифры ориентир, а не истина. Обновлено ${esc(String(ST.updated||'').slice(0,16).replace('T',' '))} UTC.</p>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('#stChips button');if(b){stLead=b.dataset.l;renderStats()}});
 

@@ -66,16 +66,8 @@ def sample_radar(fetch_json=get_json, fetch_bytes=_get):
     """-> {'YYYY-MM-DDTHH:MM' (WITA): [1|0|None на район]}  None = у радара нет покрытия."""
     j = fetch_json('https://api.rainviewer.com/public/weather-maps.json')
     host, frames = j['host'], j['radar']['past']
-    cov_cache, cov = {}, []
-    for n, lat, lon in AREAS:           # маска покрытия: прозрачно = покрыто, чёрное = нет
-        x, y, px, py = tile_xy(lat, lon)
-        if (x, y) not in cov_cache:
-            try:
-                cov_cache[(x, y)] = _alpha(fetch_bytes(f'https://tilecache.rainviewer.com/v2/coverage/0/256/{Z}/{x}/{y}/0/0_0.png'))
-            except Exception:
-                cov_cache[(x, y)] = None
-        a = cov_cache[(x, y)]
-        cov.append(a is not None and a.getpixel((px, py)) < 128)
+    # над Бали RainViewer сам пишет «наземного радара нет» (слой покрытия сплошь чёрный): это оценка по спутнику, но она независима от моделей
+    cov = [True] * len(AREAS)
     out = {}
     for f in frames:
         key = dt.datetime.fromtimestamp(f['time'], WITA).strftime('%Y-%m-%dT%H:%M')
@@ -147,6 +139,46 @@ def observed(obs):
     return {k: (c[1] >= MIN_ECHO) for k, c in agg.items() if c[0] >= MIN_FRAMES}
 
 
+# ---------- метеосводки аэропорта Нгурах-Рай (WADD): настоящие наблюдения ----------
+METAR_AREAS = [2, 3]   # Кута и Джимбаран: в 3–5 км от полосы
+
+
+def metar_rain(wx):
+    """Идёт ли дождь на станции по группе текущей погоды (VC = «в окрестностях», не считаем)."""
+    for tok in (wx or '').split():
+        if tok.startswith('VC'):
+            continue
+        core = tok.lstrip('+-')
+        if any(c in core for c in ('RA', 'DZ', 'TS', 'SH', 'GR', 'GS')):
+            return True
+    return False
+
+
+def sample_metar(fetch_json=get_json):
+    """-> {'YYYY-MM-DDTHH:MM' (WITA): 0|1} по последним сводкам WADD."""
+    j = fetch_json('https://aviationweather.gov/api/data/metar?ids=WADD&format=json&hours=6')
+    out = {}
+    for r in j or []:
+        t = r.get('obsTime')
+        if t is None:
+            continue
+        key = dt.datetime.fromtimestamp(int(t), WITA).strftime('%Y-%m-%dT%H:%M')
+        wx = r.get('wxString')
+        if wx is None:
+            raw = r.get('rawOb') or ''
+            wx = ' '.join(x for x in raw.split() if x.lstrip('+-')[:2] in ('RA', 'DZ', 'TS', 'SH', 'VC', 'GR'))
+        out[key] = int(metar_rain(wx))
+    return out
+
+
+def observed_metar(metar):
+    agg = {}
+    for key, v in metar.items():
+        b = bucket(key)
+        agg[b] = max(agg.get(b, 0), int(v))
+    return {(b, i): bool(v) for b, v in agg.items() for i in METAR_AREAS}
+
+
 def _blank():
     return {'h': 0, 'm': 0, 'f': 0, 'c': 0}
 
@@ -155,44 +187,56 @@ def _tally(t, pred, real):
     t['h' if pred and real else 'm' if real else 'f' if pred else 'c'] += 1
 
 
-def score(obs, fc, now):
+def _lead_stats(O, fc, lead, only=None, areas=None, dates=None):
+    L = {'hours': 0, 'pairs': 0, 'models': {m: _blank() for m in MODELS + ['mean', 'median']}, 'rel': {}}
+    hours = set()
+    for tgt, rows in fc.get(lead, {}).items():
+        for i, vals in enumerate(rows):
+            if only is not None and i not in only:
+                continue
+            real = O.get((tgt, i))
+            if real is None:
+                continue
+            ok = [v for v in vals if v is not None]
+            if len(ok) < 6:
+                continue
+            hours.add(tgt)
+            if dates is not None:
+                dates.add(tgt[:10])
+            L['pairs'] += 1
+            for m, v in zip(MODELS, vals):
+                if v is not None:
+                    _tally(L['models'][m], v >= RAIN_MM, real)
+            _tally(L['models']['mean'], statistics.mean(ok) >= RAIN_MM, real)
+            med_pred = statistics.median(ok) >= RAIN_MM
+            _tally(L['models']['median'], med_pred, real)
+            if len(ok) == len(MODELS):
+                k = str(sum(1 for v in ok if v >= RAIN_MM))
+                r = L['rel'].setdefault(k, {'n': 0, 'r': 0})
+                r['n'] += 1
+                r['r'] += int(real)
+            if areas is not None:
+                a = areas.setdefault(AREAS[i][0], {}).setdefault(lead, {'h': 0, 'm': 0, 'f': 0, 'c': 0, 'n': 0})
+                _tally(a, med_pred, real)
+                a['n'] += 1
+    L['hours'] = len(hours)
+    return L
+
+
+def score(obs, fc, now, metar=None):
     O = observed(obs)
-    names = MODELS + ['mean', 'median']
     stats = {'updated': now.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'lead': {}, 'areas': {}, 'obs_rate': None}
     dates = set()
     if O:
         stats['obs_rate'] = round(sum(O.values()) / len(O), 3)
     for lead in LEADS:
-        L = {'hours': 0, 'pairs': 0, 'models': {m: _blank() for m in names}, 'rel': {}}
-        hours = set()
-        for tgt, areas in fc.get(lead, {}).items():
-            for i, vals in enumerate(areas):
-                real = O.get((tgt, i))
-                if real is None:
-                    continue
-                ok = [v for v in vals if v is not None]
-                if len(ok) < 6:
-                    continue
-                hours.add(tgt)
-                dates.add(tgt[:10])
-                L['pairs'] += 1
-                for m, v in zip(MODELS, vals):
-                    if v is not None:
-                        _tally(L['models'][m], v >= RAIN_MM, real)
-                _tally(L['models']['mean'], statistics.mean(ok) >= RAIN_MM, real)
-                med_pred = statistics.median(ok) >= RAIN_MM
-                _tally(L['models']['median'], med_pred, real)
-                if len(ok) == len(MODELS):
-                    k = str(sum(1 for v in ok if v >= RAIN_MM))
-                    r = L['rel'].setdefault(k, {'n': 0, 'r': 0})
-                    r['n'] += 1
-                    r['r'] += int(real)
-                a = stats['areas'].setdefault(AREAS[i][0], {}).setdefault(lead, {'h': 0, 'm': 0, 'f': 0, 'c': 0, 'n': 0})
-                _tally(a, med_pred, real)
-                a['n'] += 1
-        L['hours'] = len(hours)
-        stats['lead'][lead] = L
+        stats['lead'][lead] = _lead_stats(O, fc, lead, areas=stats['areas'], dates=dates)
     stats['days'] = len(dates)
+    M = observed_metar(metar) if metar else {}
+    if M:
+        stats['metar'] = {'station': 'WADD Нгурах-Рай', 'areas': [AREAS[i][0] for i in METAR_AREAS],
+                          'rate': round(sum(M.values()) / len(M), 3),
+                          'lead': {lead: _lead_stats(M, fc, lead, only=METAR_AREAS) for lead in LEADS}}
     return stats
 
 
@@ -219,12 +263,18 @@ def run(data_dir, now=None, fetch_json=get_json, fetch_bytes=_get):
     os.makedirs(data_dir, exist_ok=True)
     obs = load(os.path.join(data_dir, 'obs.json'), {})
     fc = load(os.path.join(data_dir, 'fc.json'), {l: {} for l in LEADS})
+    metar = load(os.path.join(data_dir, 'metar.json'), {})
     errors = []
     try:
         obs.update(sample_radar(fetch_json, fetch_bytes))
         print('radar frames stored:', len(obs))
     except Exception as e:
         errors.append(f'radar: {e}')
+    try:
+        metar.update(sample_metar(fetch_json))
+        print('metar reports stored:', len(metar))
+    except Exception as e:
+        errors.append(f'metar: {e}')
     try:
         for lead, d in sample_forecast(now, fetch_json).items():
             fc.setdefault(lead, {}).update(d)
@@ -234,8 +284,10 @@ def run(data_dir, now=None, fetch_json=get_json, fetch_bytes=_get):
     obs = prune(obs, now)
     fc = {l: prune(v, now) for l, v in fc.items()}
     save(os.path.join(data_dir, 'obs.json'), obs)
+    metar = prune(metar, now)
     save(os.path.join(data_dir, 'fc.json'), fc)
-    stats = score(obs, fc, now)
+    save(os.path.join(data_dir, 'metar.json'), metar)
+    stats = score(obs, fc, now, metar)
     stats['errors'] = errors[-3:]
     save(os.path.join(data_dir, 'stats.json'), stats)
     for e in errors:
@@ -263,7 +315,16 @@ def selftest():
     now = dt.datetime(2026, 12, 13, 9, 5, tzinfo=dt.timezone.utc)  # 17:05 WITA
     base = int(dt.datetime(2026, 12, 13, 6, 0, tzinfo=dt.timezone.utc).timestamp())  # 14:00 WITA
 
+    def ts(h, m=0):
+        return int(dt.datetime(2026, 12, 13, h, m, tzinfo=WITA).timestamp())
+
     def fj(url):
+        if 'aviationweather' in url:
+            return [{'obsTime': ts(15, 30), 'wxString': None, 'rawOb': 'WADD 130730Z 27005KT 9999 FEW020 31/24 Q1010 NOSIG'},
+                    {'obsTime': ts(16, 0), 'wxString': None, 'rawOb': 'WADD 130800Z 27005KT 9999 FEW020 31/24 Q1010 NOSIG'},
+                    {'obsTime': ts(15, 0), 'wxString': 'VCSH'},
+                    {'obsTime': ts(14, 30), 'wxString': '-RA'},
+                    {'obsTime': ts(14, 0), 'wxString': 'TSRA'}]
         if 'weather-maps' in url:
             return {'host': 'https://t', 'radar': {'past': [{'time': base + 600 * k, 'path': f'/v2/radar/{k}'} for k in range(12)]}}
         # прогноз: на все часы все модели обещают 1 мм, кроме двух, у которых 0
@@ -302,14 +363,15 @@ def selftest():
         assert all(v[8] == 1 and v[0] == 0 for v in o2.values()), list(o2.values())[0]
         st2 = score(o2, f, now)
         assert st2['areas']['Убуд']['L3']['h'] == 2 and st2['areas']['Чангу']['L3']['f'] == 2, st2['areas']['Убуд']
-        # нет покрытия -> None -> час не оценивается
-        def fb3(url):
-            if 'coverage' in url:
-                im = Image.new('RGBA', (256, 256), (0, 0, 0, 255)); b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
-            return png()
-        o3 = sample_radar(fj, fb3)
-        assert all(all(x is None for x in v) for v in o3.values())
-        assert score(o3, f, now)['lead']['L3']['hours'] == 0
+        # метеосводки: разбор групп погоды и сверка с моделями по Куте и Джимбарану
+        assert metar_rain('-RA') and metar_rain('+TSRA') and metar_rain('SHRA') and not metar_rain('VCSH') and not metar_rain(None)
+        m = sample_metar(fj)
+        assert m == {'2026-12-13T15:30': 0, '2026-12-13T16:00': 0, '2026-12-13T15:00': 0, '2026-12-13T14:30': 1, '2026-12-13T14:00': 1}, m
+        m = {'2026-12-13T15:30': 0, '2026-12-13T15:00': 0, '2026-12-13T16:00': 1, '2026-12-13T15:50': 1}
+        st3 = score(o, f, now, m)
+        ML = st3['metar']['lead']['L3']
+        assert ML['pairs'] == 4 and ML['models']['ecmwf_ifs025']['h'] == 2 and ML['models']['ecmwf_ifs025']['f'] == 2, ML
+        assert st3['metar']['areas'] == ['Кута', 'Джимбаран']
     # бакеты: кадр 16:50 и 17:00 -> час 17:00; 17:10 -> 18:00 (осадки штампуются назад)
     assert bucket('2026-12-13T16:50') == bucket('2026-12-13T17:00') == '2026-12-13T17:00' and bucket('2026-12-13T17:10') == '2026-12-13T18:00'
     assert bucket('2026-12-13T23:30') == '2026-12-14T00:00'
