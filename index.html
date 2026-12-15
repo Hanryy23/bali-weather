@@ -2,6 +2,10 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Погода Бали">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Погода на Бали — сводка всех прогнозов</title>
 <meta name="description" content="Погода на Бали по районам: средний прогноз восьми мировых моделей, почасовой прогноз, карта, радар дождя, вершины вулканов на рассвете и быстрые ссылки на Windy, Meteoblue, BMKG и другие сервисы.">
@@ -742,6 +746,19 @@ function initFold(){
   });
 }
 initFold();
+
+/* автообновление: телефон с сайтом на экране «Домой» держит старую страницу в памяти; сверяем версию и перезагружаемся */
+const BUILD='20261215055609';
+async function checkUpdate(silent){
+  try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/BUILD\s*=\s*'(\d+)'/);
+    if(!m||m[1]===BUILD)return;
+    if(silent){location.replace(location.pathname+'?v='+m[1]);return}
+    if(document.getElementById('updBar'))return;const b=document.createElement('button');b.id='updBar';b.textContent='Есть новая версия · обновить';
+    b.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;border:0;border-radius:999px;padding:12px 20px;font:700 15px/1 inherit;background:#c2410c;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    b.onclick=()=>location.replace(location.pathname+'?v='+m[1]);document.body.append(b)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(true)});
+window.addEventListener('pageshow',e=>{if(e.persisted)checkUpdate(true)});
+setInterval(()=>checkUpdate(false),20*60*1000);setTimeout(()=>checkUpdate(true),3000);
 renderAreas();render();renderVol();initMap();load();loadRadar();loadStats();
 setInterval(load,30*60*1000);setInterval(loadRadar,10*60*1000);setInterval(loadStats,60*60*1000);
 }
