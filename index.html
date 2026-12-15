@@ -293,9 +293,20 @@ tr.vote b{font-size:13px}
 
 <style>
 footer{padding:26px 0 40px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+.tour{margin-top:12px;border-radius:14px;padding:14px;background:linear-gradient(135deg,rgba(194,65,12,.16),rgba(194,65,12,.04));border:1px solid rgba(194,65,12,.35);display:grid;gap:6px;cursor:default;text-align:left}
+.tour small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#e0601f}
+.tour b{font-size:17px}.tour p{margin:0;font-size:14px;color:var(--mute);line-height:1.4}.tour .hk{color:inherit;font-weight:600}
+.tour .tp{font-size:14px;font-weight:700}
+.tour .tb,footer .byl{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.tour .tb a,footer .byl a,.pop .pt{padding:9px 14px;border-radius:999px;border:1px solid var(--line);font-weight:700;font-size:14px;text-decoration:none;color:inherit;display:inline-block}
+.tour .tb a.pri,footer .byl a.pri,.pop .pt{background:#c2410c;border-color:#c2410c;color:#fff}
+footer .by{display:flex;gap:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:18px;font-size:14px}
+footer .by b{display:block;font-size:17px;color:var(--ink,inherit);margin-bottom:3px}
 </style>
 <footer>
   <div class="w">
+    <div class="by"><div><b>Сделал Иван Епихин</b>Горный гид и шеф-повар. Вожу авторские туры «Тепло Земли»: рассвет на вулканах Бали, Непал и не только.</div>
+      <div class="byl"><a class="pri" href="https://t.me/Hanryy1" target="_blank" rel="noopener">Telegram</a><a href="https://www.instagram.com/teplo.zemly/" target="_blank" rel="noopener">Instagram</a><!-- сайт: добавить сюда, когда будет готов --></div></div>
     Данные моделей: Open-Meteo (ECMWF, GFS, ICON, JMA, Météo-France, UK Met Office, CMA, GEM). Радар: RainViewer. Карта: © OpenStreetMap. Прогноз ориентировочный: перед походом на вулкан проверяй официальные предупреждения BMKG и статус MAGMA Indonesia.
   </div>
 </footer>
@@ -352,6 +363,10 @@ const AREAS=[
  ['Убуд',-8.5069,115.2625,'51.04','Ubud'],['Сидемен',-8.4730,115.4410,'51.07','Sidemen'],['Амед',-8.3340,115.6460,'51.07','Amed'],['Кинтамани',-8.2478,115.3341,'51.06','Kintamani'],
  ['Бедугул',-8.2800,115.1667,'51.02','Bedugul'],['Ловина',-8.1590,115.0270,'51.08','Lovina'],['Нуса-Пенида',-8.7275,115.5444,'51.05','Nusa Penida']
 ].map(([n,lat,lon,k,en])=>({n,lat,lon,k,en}));
+/* автор и туры: ссылки меняются здесь. Когда сайт будет готов, вписать его в site — кнопки сами переключатся на «Программа тура». */
+const BRAND={author:'Иван Епихин',name:'Тепло Земли',ig:'https://www.instagram.com/teplo.zemly/',tg:'https://t.me/Hanryy1',site:''};
+const TOURS={0:{t:'Рассвет на Батуре с нами',d:'Ночное восхождение с гидом. На вершине пикник от шефа и чайная церемония, пока солнце встаёт над Агунгом.',p:'900 000 IDR · с трансфером 1 250 000 IDR'},
+             1:{t:'Восхождение на Агунг',d:'Самая высокая точка Бали. Ночной подъём к рассвету с гидом, сложность 7 из 10.',p:'от $100 с человека в группе от 3'}};
 const VOLC=[{n:'Батур',lat:-8.2420,lon:115.3750,h:1717},{n:'Агунг',lat:-8.3430,lon:115.5080,h:3031},{n:'Батукару',lat:-8.3330,lon:115.0880,h:2276}];
 const MODELS=[['ecmwf_ifs025','ECMWF','Европа · основа Windy, Yr, Meteoblue'],['gfs_seamless','GFS','США · Windy и большинство приложений в телефоне'],['icon_seamless','ICON','Германия · есть в Windy'],['jma_seamless','JMA','Япония · хорошо знает Азию'],['meteofrance_seamless','Météo-France','Франция'],['ukmo_seamless','UK Met Office','Великобритания'],['cma_grapes_global','CMA','Китай'],['gem_seamless','GEM','Канада']];
 const MS=MODELS.map(m=>m[0]).join(',');
@@ -581,14 +596,19 @@ function morning(o,d,vi){
   const sun=sunOf('v'+vi,d);
   return{t:t4?.t,w:t4?.w,cc,rain,verdict,rise:sun?.rise};
 }
+function tourHook(m,f){if(!m||!m.verdict||!f)return'';const w=`${f.dow} ${f.dm}`;
+  return m.verdict[0]==='hi'?`${w}: ясный рассвет вероятен. Хорошее утро, чтобы подняться.`:m.verdict[0]==='mid'?`${w}: переменная облачность. Часто это самые красивые рассветы, над морем облаков.`:`Ближайшие утра вершина скорее в облаках. Напиши, подскажем день с лучшим прогнозом.`}
+function tourCta(vi,m,f,short){const T=TOURS[vi];if(!T)return'';const hk=tourHook(m,f);
+  return`<div class="tour"><small>Тур от автора приложения · ${BRAND.name}</small><b>${T.t}</b>${short?'':`<p>${T.d}</p>`}${hk?`<p class="hk">${hk}</p>`:''}<div class="tp">${T.p}</div><div class="tb"><a class="pri" href="${BRAND.tg}" target="_blank" rel="noopener">Записаться в Telegram</a><a href="${BRAND.site||BRAND.ig}" target="_blank" rel="noopener">${BRAND.site?'Программа тура':'Фото и отзывы в Instagram'}</a></div></div>`}
+function bestMorning(o,vi){let b=null;for(const d of mornings(o)){const m=morning(o,d,vi);if(m.cc!=null&&(!b||m.cc<b.m.cc))b={d,m}}return b}
 function renderVol(){
   if(!V){$('vol').innerHTML=VOLC.map(v=>`<div class="vc card"><h3>${v.n} <small>${v.h} м</small></h3><div class="sub">Загружаю…</div></div>`).join('');return}
   $('vol').innerHTML=VOLC.map((v,vi)=>{const o=V[vi];const rows=mornings(o).map(d=>{const m=morning(o,d,vi),f=fmtD(d);
       return`<div class="mr"><b>${f.dow} ${f.dm}</b>${ico(m.verdict?m.verdict[2]:'cloud')}<div>${m.t!=null?Math.round(m.t)+'°':'—'} · ветер ${rd(m.w)} км/ч · облака ${m.cc!=null?rd(m.cc)+'%':'—'}<br>${m.verdict?`<span class="pill p-${m.verdict[0]}">${m.verdict[1]}</span>`:''}</div></div>`}).join('');
     const la=v.lat.toFixed(3),lo=v.lon.toFixed(3);
-    return`<div class="vc card" data-v="${vi}" role="button" tabindex="0" aria-label="${v.n}: ночь по часам"><h3>${v.n} <small>${v.h} м</small></h3><div class="mrn">${rows}</div><div class="lk"><button data-v="${vi}">Ночь по часам</button><a href="https://www.windy.com/${la}/${lo}?clouds,${la},${lo},12" target="_blank" rel="noopener">Облака на Windy</a><a href="https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas" target="_blank" rel="noopener">Статус MAGMA</a></div></div>`}).join('');
+    return`<div class="vc card" data-v="${vi}" role="button" tabindex="0" aria-label="${v.n}: ночь по часам"><h3>${v.n} <small>${v.h} м</small></h3><div class="mrn">${rows}</div>${TOURS[vi]?(()=>{const b=bestMorning(o,vi);return tourCta(vi,b&&b.m,b&&fmtD(b.d),true)})():''}<div class="lk"><button data-v="${vi}">Ночь по часам</button><a href="https://www.windy.com/${la}/${lo}?clouds,${la},${lo},12" target="_blank" rel="noopener">Облака на Windy</a><a href="https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas" target="_blank" rel="noopener">Статус MAGMA</a></div></div>`}).join('');
 }
-$('vol').addEventListener('click',e=>{if(e.target.closest('a'))return;const c=e.target.closest('[data-v]');if(c)openVol(+c.dataset.v,0)});
+$('vol').addEventListener('click',e=>{if(e.target.closest('a,.tour'))return;const c=e.target.closest('[data-v]');if(c)openVol(+c.dataset.v,0)});
 $('vol').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.vc')){e.preventDefault();openVol(+e.target.dataset.v,0)}});
 function openVol(vi,mi){
   if(!V)return;const v=VOLC[vi],o=V[vi],ds=mornings(o),d=ds[mi];if(!d)return;const m=morning(o,d,vi),f=fmtD(d);
@@ -603,6 +623,7 @@ function openVol(vi,mi){
     <div class="sum">${ico(m.verdict?m.verdict[2]:'cloud')}<div><div class="lb">${m.verdict?m.verdict[1][0].toUpperCase()+m.verdict[1].slice(1):'Нет данных'}</div><div class="ds">Облака к рассвету ${m.cc!=null?rd(m.cc)+'%':'—'} в среднем по моделям${m.rise?', рассвет в '+m.rise:''}.</div></div></div>
     <div class="sgrid"><div><b>${m.t!=null?Math.round(m.t)+'°':'—'}</b><span>на вершине в 4:00</span></div><div><b>${rd(m.w)} км/ч</b><span>ветер в 4:00</span></div><div><b>${m.cc!=null?rd(m.cc)+'%':'—'}</b><span>облака к рассвету</span></div><div><b>${r1(m.rain)} мм</b><span>дождь 0:00–6:00</span></div></div>
     <div class="advice">${gear}${wind}${rain}</div>
+    ${tourCta(vi,m,f)}
     <div class="blk"><h4>Ночь по часам · нажми на час</h4><div class="card"><div id="vChart"></div></div></div>
     <div class="blk"><div class="scroll"><table class="htab"><thead><tr><th>Время</th><th></th><th>Темп.</th><th>Ветер</th><th>Облака</th><th>Дождь</th></tr></thead><tbody>${hours.map(x=>`<tr><td>${pad(x.h)}:00</td><td>${ico(hourIcon(x))}</td><td>${x.t!=null?Math.round(x.t)+'°':'—'}</td><td>${rd(x.w)}</td><td>${x.cc==null?'—':rd(x.cc)+'%'}</td><td class="${x.mm>=0.2?'rn':''}">${r1(x.mm)}</td></tr>`).join('')}</tbody></table></div></div>
     <div class="slinks"><a href="https://www.windy.com/${la}/${lo}?clouds,${la},${lo},12" target="_blank" rel="noopener">Облака на Windy →</a><a href="https://www.meteoblue.com/en/weather/forecast/multimodel/${Math.abs(v.lat).toFixed(3)}S${v.lon.toFixed(3)}E" target="_blank" rel="noopener">Meteoblue →</a><a href="https://magma.esdm.go.id/v1/gunung-api/tingkat-aktivitas" target="_blank" rel="noopener">Статус MAGMA →</a></div>`);
@@ -659,7 +680,8 @@ function volPopup(vi){const v=VOLC[vi],div=document.createElement('div');div.cla
   if(!V){div.textContent='Загружаю…';return div}const o=V[vi],d=mornings(o)[0];if(!d){div.textContent=v.n;return div}const m=morning(o,d,vi),f=fmtD(d);
   div.innerHTML=`<div class="ph">${ico(m.verdict?m.verdict[2]:'cloud')}<div><b>${v.n}, ${v.h} м</b>Рассвет ${f.dow} ${f.dm}${m.rise?' в '+m.rise:''}</div></div>
    <div class="pg"><div><span>На вершине в 4:00</span><br><b>${m.t!=null?Math.round(m.t)+'°':'—'}</b></div><div><span>Ветер</span><br><b>${rd(m.w)} км/ч</b></div><div><span>Облака к рассвету</span><br><b>${m.cc!=null?rd(m.cc)+'%':'—'}</b></div><div><span>Прогноз</span><br><b>${m.verdict?m.verdict[1]:'—'}</b></div></div><div class="pb"></div>`;
-  const b=document.createElement('button');b.textContent='Ночь по часам';b.onclick=()=>{map.closePopup();openVol(vi,0)};div.querySelector('.pb').append(b);return div}
+  const b=document.createElement('button');b.textContent='Ночь по часам';b.onclick=()=>{map.closePopup();openVol(vi,0)};div.querySelector('.pb').append(b);
+  if(TOURS[vi]){const a=document.createElement('a');a.className='pt';a.href=BRAND.tg;a.target='_blank';a.rel='noopener';a.textContent='Тур на рассвет →';div.querySelector('.pb').append(a)}return div}
 function colorMap(){if(!map||!D)return;marks.forEach((m,i)=>{const s=dayStats(D[i],0);if(s)m.setStyle({fillColor:s.col})})}
 $('radar').addEventListener('change',async e=>{if(!map)return;if(!e.target.checked){if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}return}
   try{const j=await fetch('https://api.rainviewer.com/public/weather-maps.json').then(r=>r.json());const f=j.radar.past[j.radar.past.length-1];
