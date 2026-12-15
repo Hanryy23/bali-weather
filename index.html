@@ -144,19 +144,24 @@ header p{margin:8px 0 0;opacity:.88;font-size:15px;max-width:560px}
 @media(min-width:761px){.day .go{display:none}}
 </style>
 <style>
-.fold-h{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fold-h{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--fc,#0a5c66) 12%,transparent);border:1px solid color-mix(in srgb,var(--fc,#0a5c66) 30%,transparent)}
+.fold-ic{flex:none;width:48px;height:48px;border-radius:15px;background:var(--fc,#0a5c66);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px color-mix(in srgb,var(--fc,#0a5c66) 35%,transparent)}
+.fold-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fold .fold-h .eb{color:var(--fc,#0a5c66);margin-bottom:3px}
+.fold-h h2{font-size:clamp(19px,3vw,24px)}
+@media(prefers-color-scheme:dark){.fold .fold-h .eb,.fold-h .chev{color:color-mix(in srgb,var(--fc,#0a5c66) 65%,#fff)}}
 .fold-h .fh{flex:1;min-width:0}
 .fold-h h2{margin-bottom:0}
-.fold-h .chev{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:transform .25s}
+.fold-h .chev{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid color-mix(in srgb,var(--fc,#0a5c66) 40%,transparent);color:var(--fc,#0a5c66);display:grid;place-items:center;transition:transform .25s}
 .fold-h .chev::before{content:'';width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
 .fold-h:focus-visible .chev{outline:2px solid var(--sea);outline-offset:2px}
 .fold.closed .chev{transform:rotate(-90deg)}
 .fold-b{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease}
-.fold-b>.fold-i{min-height:0;padding-top:6px}
+.fold-b>.fold-i{min-height:0;padding-top:14px}
 .fold.closed .fold-b{grid-template-rows:0fr}
 .fold.closed .fold-i,.fold.anim .fold-i{overflow:hidden}
-.fold.closed{padding:16px 0}
-.fold+.fold{border-top:1px solid var(--line)}
+.fold{padding:12px 0}
+.fold:not(.closed){padding:12px 0 26px}
 .fold-n{font-size:13px;color:var(--mute);font-weight:500;margin-top:3px}
 .fold:not(.closed) .fold-n{display:none}
 @media(prefers-reduced-motion:reduce){.fold-b,.fold-h .chev{transition:none}}
@@ -316,7 +321,7 @@ tr.vote b{font-size:13px}
 <style>
 footer{padding:26px 0 40px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
 .tour{margin-top:12px;border-radius:14px;padding:14px;background:linear-gradient(135deg,rgba(194,65,12,.16),rgba(194,65,12,.04));border:1px solid rgba(194,65,12,.35);display:grid;gap:6px;cursor:default;text-align:left}
-.tour .ti{display:block;width:calc(100% + 28px);margin:-14px -14px 4px;height:180px;object-fit:cover;object-position:50% 45%;border-radius:13px 13px 0 0}
+.tour .ti{display:block;width:calc(100% + 28px);margin:-14px -14px 4px;height:180px;object-fit:cover;object-position:50% 50%;border-radius:13px 13px 0 0}
 .tour{overflow:hidden;flex:none;min-height:min-content}
 .tour small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:#e0601f}
 .tour b{font-size:17px}.tour p{margin:0;font-size:14px;color:var(--mute);line-height:1.4}.tour .hk{color:inherit;font-weight:600}
@@ -728,6 +733,14 @@ async function load(){
 
 /* шторки: каждый раздел сворачивается, выбор запоминается */
 const FOLD_DEF={'Что говорит каждая модель':1,'Кто ошибается и как часто':1};
+const FI={
+ cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/>',
+ lay:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>',
+ chk:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/>',
+ rain:'<path d="M7 14.5a4.5 4.5 0 1 1 1-8.9A5.5 5.5 0 0 1 18.5 7.5a3.5 3.5 0 0 1-.5 7H7z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
+ vol:'<path d="M2 21h20l-6-10H8z"/><path d="M8 11l2 2.2 2-1.7 2 1.7 2-2.2"/><path d="M10.5 7.5c-.6-1.5.9-2.2.4-4M14 8c-.4-1.3 1-1.8.6-3.4"/>',
+ link:'<path d="M10 14L21 3M15 3h6v6"/><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/>'};
+const FOLD_STYLE={'Неделя':['#0e7490','cal'],'Что говорит каждая модель':['#7c3aed','lay'],'Кто ошибается и как часто':['#15803d','chk'],'Где сегодня польёт':['#2563eb','rain'],'Вулканы':['#c2410c','vol'],'Открыть в приложении':['#475569','link']};
 const FOLD_HINT={'Неделя':'прогноз на 7 дней','Что говорит каждая модель':'8 моделей, кто сколько обещает','Кто ошибается и как часто':'точность моделей по факту','Где сегодня польёт':'карта районов и радар','Вулканы':'Батур, Агунг, Батукару · рассвет и туры','Открыть в приложении':'Windy, Meteoblue и другие'};
 function initFold(){
   let saved={};try{saved=JSON.parse(localStorage.getItem('bw_fold')||'{}')}catch(e){}
@@ -737,7 +750,9 @@ function initFold(){
     const btn=document.createElement('button');btn.type='button';btn.className='fold-h';
     const fh=document.createElement('div');fh.className='fh';if(eb)fh.append(eb);fh.append(h);
     const hint=document.createElement('div');hint.className='fold-n';hint.textContent=FOLD_HINT[key]||'нажми, чтобы раскрыть';fh.append(hint);
-    const ch=document.createElement('span');ch.className='chev';ch.setAttribute('aria-hidden','true');btn.append(fh,ch);
+    const ch=document.createElement('span');ch.className='chev';ch.setAttribute('aria-hidden','true');
+    const fs=FOLD_STYLE[key];const ic=document.createElement('span');ic.className='fold-ic';ic.setAttribute('aria-hidden','true');
+    if(fs){sec.style.setProperty('--fc',fs[0]);ic.innerHTML=`<svg viewBox="0 0 24 24">${FI[fs[1]]}</svg>`}btn.append(ic,fh,ch);
     const b=document.createElement('div');b.className='fold-b';const inn=document.createElement('div');inn.className='fold-i';inn.id='fold-'+Math.random().toString(36).slice(2,8);
     while(w.firstChild)inn.append(w.firstChild);b.append(inn);w.append(btn,b);
     btn.setAttribute('aria-controls',inn.id);sec.classList.add('fold');
@@ -750,7 +765,7 @@ function initFold(){
 initFold();
 
 /* автообновление: телефон с сайтом на экране «Домой» держит старую страницу в памяти; сверяем версию и перезагружаемся */
-const BUILD='20261215060023';
+const BUILD='20261215060244';
 async function checkUpdate(silent){
   try{const t=await fetch('./?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/BUILD\s*=\s*'(\d+)'/);
     if(!m||m[1]===BUILD)return;
