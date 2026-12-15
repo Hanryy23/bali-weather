@@ -139,6 +139,24 @@ header p{margin:8px 0 0;opacity:.88;font-size:15px;max-width:560px}
 .day .go{color:var(--mute);font-size:20px}
 @media(min-width:761px){.day .go{display:none}}
 </style>
+<style>
+.fold-h{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fold-h .fh{flex:1;min-width:0}
+.fold-h h2{margin-bottom:0}
+.fold-h .chev{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:transform .25s}
+.fold-h .chev::before{content:'';width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.fold-h:focus-visible .chev{outline:2px solid var(--sea);outline-offset:2px}
+.fold.closed .chev{transform:rotate(-90deg)}
+.fold-b{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease}
+.fold-b>.fold-i{min-height:0;padding-top:6px}
+.fold.closed .fold-b{grid-template-rows:0fr}
+.fold.closed .fold-i,.fold.anim .fold-i{overflow:hidden}
+.fold.closed{padding:16px 0}
+.fold+.fold{border-top:1px solid var(--line)}
+.fold-n{font-size:13px;color:var(--mute);font-weight:500;margin-top:3px}
+.fold:not(.closed) .fold-n{display:none}
+@media(prefers-reduced-motion:reduce){.fold-b,.fold-h .chev{transition:none}}
+</style>
 <section>
   <div class="w">
     <div class="eb">7 дней</div>
@@ -701,6 +719,29 @@ async function load(){
     $('upd').textContent='Обновлено '+t+' по Бали';render();renderIsland();renderVol();colorMap();
   }catch(e){console.error(e);$('upd').textContent='Не удалось загрузить прогноз. Проверь интернет и обнови страницу.';$('now').innerHTML='<div class="say">Прогноз не загрузился</div><div class="agree">Ссылки на приложения ниже работают.</div>'}
 }
+
+/* шторки: каждый раздел сворачивается, выбор запоминается */
+const FOLD_DEF={'Что говорит каждая модель':1,'Кто ошибается и как часто':1};
+const FOLD_HINT={'Неделя':'прогноз на 7 дней','Что говорит каждая модель':'8 моделей, кто сколько обещает','Кто ошибается и как часто':'точность моделей по факту','Где сегодня польёт':'карта районов и радар','Вулканы':'Батур, Агунг, Батукару · рассвет и туры','Открыть в приложении':'Windy, Meteoblue и другие'};
+function initFold(){
+  let saved={};try{saved=JSON.parse(localStorage.getItem('bw_fold')||'{}')}catch(e){}
+  document.querySelectorAll('section>.w').forEach(w=>{
+    const h=w.querySelector(':scope>h2');if(!h)return;const eb=w.querySelector(':scope>.eb');const sec=w.parentElement;
+    const key=h.textContent.trim().split(' · ')[0];
+    const btn=document.createElement('button');btn.type='button';btn.className='fold-h';
+    const fh=document.createElement('div');fh.className='fh';if(eb)fh.append(eb);fh.append(h);
+    const hint=document.createElement('div');hint.className='fold-n';hint.textContent=FOLD_HINT[key]||'нажми, чтобы раскрыть';fh.append(hint);
+    const ch=document.createElement('span');ch.className='chev';ch.setAttribute('aria-hidden','true');btn.append(fh,ch);
+    const b=document.createElement('div');b.className='fold-b';const inn=document.createElement('div');inn.className='fold-i';inn.id='fold-'+Math.random().toString(36).slice(2,8);
+    while(w.firstChild)inn.append(w.firstChild);b.append(inn);w.append(btn,b);
+    btn.setAttribute('aria-controls',inn.id);sec.classList.add('fold');
+    const set=(closed,anim)=>{sec.classList.toggle('closed',closed);btn.setAttribute('aria-expanded',String(!closed));inn.inert=closed;
+      if(anim){sec.classList.add('anim');setTimeout(()=>{sec.classList.remove('anim');if(!closed&&map&&inn.contains(map.getContainer()))map.invalidateSize()},320)}};
+    set(key in saved?!!saved[key]:!!FOLD_DEF[key],false);
+    btn.onclick=()=>{const c=!sec.classList.contains('closed');set(c,true);saved[key]=c?1:0;try{localStorage.setItem('bw_fold',JSON.stringify(saved))}catch(e){}};
+  });
+}
+initFold();
 renderAreas();render();renderVol();initMap();load();loadRadar();loadStats();
 setInterval(load,30*60*1000);setInterval(loadRadar,10*60*1000);setInterval(loadStats,60*60*1000);
 }
