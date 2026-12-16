@@ -1,5 +1,5 @@
 {
- "at": "2026-12-16T06:52:23+00:00",
+ "at": "2026-12-16T07:56:11+00:00",
  "host": "https://tilecache.rainviewer.com",
  "radar_past": 13,
  "radar_nowcast": 0,
@@ -12,8 +12,8 @@
   "satellite"
  ],
  "frame": {
-  "time": 1797403800,
-  "path": "/v2/radar/3f58c998d35a"
+  "time": 1797407400,
+  "path": "/v2/radar/31c6a6fa194e"
  },
  "areas": [
   {
