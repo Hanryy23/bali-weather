@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T23:35:05+00:00",
+ "at": "2026-12-23T00:56:42+00:00",
  "host": "https://tilecache.rainviewer.com",
  "radar_past": 13,
  "radar_nowcast": 0,
@@ -12,8 +12,8 @@
   "satellite"
  ],
  "frame": {
-  "time": 1797982200,
-  "path": "/v2/radar/fe3ef04002c6"
+  "time": 1797987000,
+  "path": "/v2/radar/90d3119ae172"
  },
  "areas": [
   {
@@ -53,29 +53,29 @@
      256,
      256
     ],
-    "alpha_at_point": 255,
+    "alpha_at_point": 0,
     "rgba_at_point": [
      0,
-     119,
-     170,
-     255
+     0,
+     0,
+     0
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
-    "echo_r2": 255,
+    "echo_r2": 100,
     "echo_r9": 255
    }
   },
@@ -116,29 +116,29 @@
      256,
      256
     ],
-    "alpha_at_point": 0,
+    "alpha_at_point": 100,
     "rgba_at_point": [
-     0,
-     0,
-     0,
-     0
+     146,
+     136,
+     113,
+     100
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
-    "echo_r2": 255,
+    "echo_r2": 150,
     "echo_r9": 255
    }
   },
@@ -179,26 +179,26 @@
      256,
      256
     ],
-    "alpha_at_point": 0,
+    "alpha_at_point": 150,
     "rgba_at_point": [
-     0,
-     0,
-     0,
-     0
+     206,
+     192,
+     135,
+     150
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
     "echo_r2": 255,
@@ -249,22 +249,22 @@
      0,
      0
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
-    "echo_r2": 0,
+    "echo_r2": 150,
     "echo_r9": 255
    }
   },
@@ -312,22 +312,22 @@
      0,
      0
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
-    "echo_r2": 0,
+    "echo_r2": 255,
     "echo_r9": 255
    }
   },
@@ -375,22 +375,22 @@
      0,
      0
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
-    "echo_r2": 0,
+    "echo_r2": 100,
     "echo_r9": 255
    }
   },
@@ -431,29 +431,29 @@
      256,
      256
     ],
-    "alpha_at_point": 0,
+    "alpha_at_point": 255,
     "rgba_at_point": [
-     0,
-     0,
-     0,
-     0
+     136,
+     221,
+     238,
+     255
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
-    "echo_r2": 0,
+    "echo_r2": 255,
     "echo_r9": 255
    }
   },
@@ -494,29 +494,29 @@
      256,
      256
     ],
-    "alpha_at_point": 0,
+    "alpha_at_point": 100,
     "rgba_at_point": [
-     0,
-     0,
-     0,
-     0
+     146,
+     136,
+     113,
+     100
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
-    "echo_r2": 100,
+    "echo_r2": 255,
     "echo_r9": 255
    }
   },
@@ -564,22 +564,22 @@
      0,
      0
     ],
-    "nonzero_alpha_frac": 0.026,
+    "nonzero_alpha_frac": 0.023,
     "top_alpha": [
      [
-      63823,
+      64017,
       0
      ],
      [
-      731,
-      255
+      607,
+      100
      ],
      [
-      641,
-      100
+      571,
+      255
      ]
     ],
-    "echo_r2": 0,
+    "echo_r2": 255,
     "echo_r9": 255
    }
   },
@@ -627,22 +627,22 @@
      0,
      0
     ],
-    "nonzero_alpha_frac": 0.064,
+    "nonzero_alpha_frac": 0.063,
     "top_alpha": [
      [
-      61361,
+      61438,
       0
      ],
      [
-      1612,
-      255
+      2243,
+      100
      ],
      [
-      1507,
-      100
+      1192,
+      150
      ]
     ],
-    "echo_r2": 100,
+    "echo_r2": 0,
     "echo_r9": 255
    }
   },
@@ -683,30 +683,30 @@
      256,
      256
     ],
-    "alpha_at_point": 100,
+    "alpha_at_point": 0,
     "rgba_at_point": [
-     146,
-     136,
-     113,
-     100
+     0,
+     0,
+     0,
+     0
     ],
-    "nonzero_alpha_frac": 0.288,
+    "nonzero_alpha_frac": 0.264,
     "top_alpha": [
      [
-      46673,
+      48259,
       0
      ],
      [
-      11994,
+      9810,
       255
      ],
      [
-      5013,
+      4788,
       150
      ]
     ],
-    "echo_r2": 150,
-    "echo_r9": 150
+    "echo_r2": 0,
+    "echo_r9": 100
    }
   },
   {
@@ -746,30 +746,30 @@
      256,
      256
     ],
-    "alpha_at_point": 100,
+    "alpha_at_point": 0,
     "rgba_at_point": [
-     146,
-     136,
-     113,
-     100
+     0,
+     0,
+     0,
+     0
     ],
-    "nonzero_alpha_frac": 0.288,
+    "nonzero_alpha_frac": 0.264,
     "top_alpha": [
      [
-      46673,
+      48259,
       0
      ],
      [
-      11994,
+      9810,
       255
      ],
      [
-      5013,
+      4788,
       150
      ]
     ],
-    "echo_r2": 100,
-    "echo_r9": 150
+    "echo_r2": 0,
+    "echo_r9": 0
    }
   },
   {
@@ -809,26 +809,26 @@
      256,
      256
     ],
-    "alpha_at_point": 255,
+    "alpha_at_point": 100,
     "rgba_at_point": [
-     0,
-     163,
-     224,
-     255
+     146,
+     136,
+     113,
+     100
     ],
-    "nonzero_alpha_frac": 0.185,
+    "nonzero_alpha_frac": 0.212,
     "top_alpha": [
      [
-      53406,
+      51670,
       0
      ],
      [
-      4876,
+      7553,
       255
      ],
      [
-      4157,
-      100
+      3420,
+      150
      ]
     ],
     "echo_r2": 255,
@@ -879,19 +879,19 @@
      0,
      0
     ],
-    "nonzero_alpha_frac": 0.185,
+    "nonzero_alpha_frac": 0.212,
     "top_alpha": [
      [
-      53406,
+      51670,
       0
      ],
      [
-      4876,
+      7553,
       255
      ],
      [
-      4157,
-      100
+      3420,
+      150
      ]
     ],
     "echo_r2": 0,
@@ -935,29 +935,29 @@
      256,
      256
     ],
-    "alpha_at_point": 100,
+    "alpha_at_point": 0,
     "rgba_at_point": [
-     146,
-     136,
-     113,
-     100
+     0,
+     0,
+     0,
+     0
     ],
-    "nonzero_alpha_frac": 0.064,
+    "nonzero_alpha_frac": 0.063,
     "top_alpha": [
      [
-      61361,
+      61438,
       0
      ],
      [
-      1612,
-      255
+      2243,
+      100
      ],
      [
-      1507,
-      100
+      1192,
+      150
      ]
     ],
-    "echo_r2": 255,
+    "echo_r2": 100,
     "echo_r9": 255
    }
   }
